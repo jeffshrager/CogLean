@@ -191,3 +191,8 @@ cd ViewApplication && lake build   # builds CogLib and Concepts, then view appli
 cd DeviceLearning && lake build    # builds CogLib, then device learning
 cd Sims && lake build && lake exe sc-learning   # simulations
 ```
+
+## License
+
+Copyright © 2026 Jeff Shrager and The CogLean Consortium. Licensed under the
+[Creative Commons Attribution 4.0 International License (CC BY 4.0)](LICENSE.md).
