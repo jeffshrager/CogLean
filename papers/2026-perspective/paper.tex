@@ -134,8 +134,19 @@ CogLean is not the first attempt to machine-check a cognitive model.
 A model of the rational user was verified against device
 designs in the HOL theorem prover\cite{curzon2001}, and ACT-R models
 have been given a formal semantics and translated into forms that a
-model checker can search for defects\cite{gall2014,langenfeld2019}. 
-These, and similar efforts, checked a design or a single model. 
+model checker can search for defects\cite{gall2014,langenfeld2019}.
+Closest in spirit, Rohner and Kjellerstrand wrote psychological
+theories of emotion, phobia and substance misuse as Prolog programs,
+so that a machine could derive what each theory entails, explain why
+a conclusion follows, and catch a theory predicting two different
+things at once; they too imagined psychologists building such theories
+together online\cite{rohner2021}. But theirs are verbal theories,
+written as rules relating events, which they set explicitly apart from
+process models such as ACT-R; and a Prolog query returns the
+consequences its search happens to reach, whereas a theorem in Lean
+holds for every case it ranges over.
+These, and similar efforts, checked a design, a single model, or the
+entailments of one verbal theory.
 \emph{CogLean's aim is to make proof the ordinary way of stating a theory}, 
 in a library shared by all theories, including rivals.
 
