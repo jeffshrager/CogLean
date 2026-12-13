@@ -140,11 +140,15 @@ theories of emotion, phobia and substance misuse as Prolog programs,
 so that a machine could derive what each theory entails, explain why
 a conclusion follows, and catch a theory predicting two different
 things at once; they too imagined psychologists building such theories
-together online\cite{rohner2021}. But theirs are verbal theories,
-written as rules relating events, which they set explicitly apart from
-process models such as ACT-R; and a Prolog query returns the
-consequences its search happens to reach, whereas a theorem in Lean
-holds for every case it ranges over.
+together online\cite{rohner2021}. But in Prolog the theory
+\emph{is} the logic program, and the only reasoning available is to
+run it: a query returns the consequences its search happens to reach.
+So their theories are verbal ones, written as rules relating events,
+which they set explicitly apart from process models such as ACT-R.
+Lean is a complete programming language whose programs are also
+objects of proof, so a computational model of cognition, an EPAM or an
+ACT-R, can be written in it as the program it is, run, and then
+reasoned about, with theorems that hold for every case they range over.
 These, and similar efforts, checked a design, a single model, or the
 entailments of one verbal theory.
 \emph{CogLean's aim is to make proof the ordinary way of stating a theory}, 
