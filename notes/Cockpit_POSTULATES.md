@@ -20,11 +20,20 @@ Pages are from Hutchins (1995), *Cognitive Science* 19, 265–288, unless noted.
 |---|---|---|---|
 | C1 | No rehearsal during the delay. | `recall_fades`, `device_beats_pilots` | Doubtful in full: there are "ample opportunities for rehearsals" (p. 281). But looking at the card or a bug *is* using the external memory. |
 | C2 | The speeds differ on every flight. | `number_recall`, `experience_diverges` | Approximate: cards come in steps of about 2,000 lb (p. 271), so values repeat over a career. |
-| C3 | **The cue for today's speeds does not tell flights apart.** | the same | **The one to check.** A pilot who cues by gross weight could learn the table; then earlier flights need not interfere (`separated_recall`). |
 | C4 | A bug's meaning is the same on every flight. | `meaning_recall` | Good, within one airplane type. |
 | C5 | Given the source, pilots slip independently. | `agreeing_error_le`, `upstream_check` | Doubtful where the card itself invites an error, such as a hard-to-read digit. |
 | C6 | Pilots recall independently. | `device_beats_pilots` | Not essential: the bound adds their chances. |
 | C7 | The checks are actually done, and done correctly. | `upstream_check` | Often false: in altitude deviations, checks are what distraction removes first (Palmer, Hutchins et al. 1993, NASA TM 108788). |
+
+## Open empirical question: the cue (C3)
+
+What does a pilot use as a cue when recalling today's speeds? Nothing here settles it, so it is a parameter (the probe `x` of `number_recall` and `separated_recall`; `Pilot.cue`), not an assumption. Decided 2026-12-15: leave it open and say so.
+
+- **Doesn't depend on it:** `device_beats_pilots` (each pilot has their own cue) and everything in `CrossCheck`.
+- **Depends on it:** `experience_diverges`, which is for a cue that fits every flight alike.
+- **The possibilities** ("today's speeds", by weight, partly by weight) when weights recur: simulated, not proved, in `Cockpit/analysis/cue_table.py`. With experience, recall falls for the first and rises for the second.
+- **What would tell them apart:** the direction of the effect of experience, and the errors (speeds from recent flights, or for neighbouring weights). Asking pilots is a start.
+- **A mixture** of pilots can average to a flat line, and so can one kind of pilot with a partial cue. Look at individuals.
 
 ## Idealizations
 

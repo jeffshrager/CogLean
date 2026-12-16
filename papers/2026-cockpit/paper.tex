@@ -1,0 +1,181 @@
+\documentclass[11pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\lean}[1]{\texttt{#1}}
+
+\title{Why the Cockpit Remembers:\\Deriving Distributed Cognition\\from a Theory of Individual Memory}
+\author{Jeff Shrager}
+\date{Draft, December 2026}
+
+\begin{document}
+\sloppy
+\maketitle
+
+\begin{center}
+\fbox{\parbox{0.9\linewidth}{\centering\large\textbf{Draft for Comment}\footnotemark}}
+\end{center}
+\footnotetext{This draft was written by an LLM and has \emph{not} yet been carefully checked by the author. It is likely to contain errors, including in its citations. Constructive feedback is welcome at: \texttt{jshrager@gmail.com}}
+\medskip
+
+\begin{abstract}
+\noindent Edwin Hutchins famously argued that it is the cockpit, not the pilot, that remembers an airliner's landing speeds. A theory of individual memory, he wrote, can't explain how such a system works, but it might explain why so much of the system lies outside the pilots' heads. We take him at his word. Starting from a standard theory of individual memory, formalized in the Lean proof assistant as part of the CogLean library, we prove that no crew, however large, can match even an unreliable device over a long enough unrehearsed delay. We also prove that cross-checking between pilots catches only those errors that arise after their sources of information part ways, and that telling a colleague a value repairs or contaminates their memory by one and the same mechanism. A further result is a prediction Hutchins didn't make: flying experience should make unaided recall of today's speeds worse, while making the speed bugs easier to use. That prediction turns on something we don't know, which is what pilots use as a cue when they try to recall a speed. Rather than assume an answer, we leave it as an explicit parameter, and use the case to ask how a formal theory should handle a question that only an experiment, or perhaps just a conversation with some pilots, can settle.
+\end{abstract}
+
+\section{A sentence of Hutchins's}
+
+About half an hour before an airliner lands, while there is still time to think, one of the pilots looks up the airplane's weight and turns to the page for that weight in a small booklet of cards. The card gives the speeds at which the wing must change shape as the airplane slows, and the speed at which it should land. The card is propped where both pilots can see it. Each pilot then slides a few small plastic markers, called speed bugs, around the rim of the airspeed dial until they sit at those speeds. Later, when there is no time to think, nobody has to remember a number. The needle comes down toward a bug, and the pilot calls for the flaps.
+
+In ``How a Cockpit Remembers Its Speeds'' \citep{hutchins1995speeds}, Hutchins used this small routine to make a large point. The thing that remembers the speeds is not either pilot. It is the whole arrangement of card, bugs, dials, talk and people, and that arrangement has cognitive properties of its own. The paper, and the book that appeared the same year \citep{hutchins1995wild}, helped to found the study of distributed cognition.
+
+It is easy to read Hutchins as saying that theories of individual memory are beside the point. But near the end of the paper he says something more interesting:
+\begin{quote}
+In some sense, what the theory of individual human memory explains is not how this system works, but why this system must contain so many components that are functionally implicated in cockpit memory, yet are external to the pilots themselves. \citep[p.~286]{hutchins1995speeds}
+\end{quote}
+That is a claim about what follows from what. If it is right, then somebody should be able to start with a theory of individual memory and \emph{derive} the need for something like a speed bug. This paper is an attempt to do that.
+
+There is an obvious way to cheat. We could define a speed bug as a thing that doesn't forget, define a pilot as a thing that does, and announce that the bug wins. Nothing would have been explained. So we have tried to be careful about where each conclusion comes from. That a bug stays where you put it is, for us, true by definition, and we say so. That a pilot's memory fails is not a definition. It has to come out of a theory of memory that was built for other purposes, and the interesting results are the ones that weren't already sitting in the definitions.
+
+\section{The means: a theory of memory in a proof assistant}
+
+CogLean \citep{coglean,shrager2026coglean} is a library of cognitive theory written in Lean \citep{demoura2021}, a programming language that is also a proof assistant. Its definitions can be run like any program, and Lean can also check proofs about them, so a result may hold not just for the parameters somebody happened to try, but for all of them. The library's shared part, CogLib, contains among other things an activation-based memory in the style of ACT-R \citep{anderson2007}. Each use of an item raises its activation, and each use counts for less as time passes. The items in memory compete to be retrieved, in proportion to their activation and to how well they match the cue, and sometimes nothing is retrieved at all.
+
+That theory knows nothing about airplanes, or about groups of people. We added three things. A \emph{medium} is anything that can be written, left for a while, and read: a bug, a spoken word, a pilot's memory. A \emph{crew} is any number of pilots, each with a memory, a history and a cue of their own. And a \emph{path} describes how information gets from one representation to another, for instance from the card to one pilot's dial directly, or from the card to that dial by way of the other pilot's voice. Every theorem named below has been fully proved and checked by Lean, and the source is in the library's \code{Cockpit/} directory.
+
+\section{Why the memory must be outside the pilots}
+
+Suppose a pilot learns the speeds and then, for some time, doesn't think about them. How likely is the pilot to recall one? In the theory, the activation of an unused item shrinks as the delay grows, while the chance of drawing a blank keeps a constant weight. It follows that the chance of recall, after a delay $d$, is at most $C/(\theta d)$, where $\theta$ is the weight given to retrieving nothing and $C$ depends only on how often the item had been used (\lean{recall\_le}). So whatever the pilot's history, and whatever level of reliability you care to name, there is a delay beyond which recall falls below it (\lean{recall\_fades}).
+
+Perhaps, then, we should add a second pilot? Hutchins calls the cockpit ``a surprisingly redundant system'' (p.~286), and two heads should be better than one. They are, but not for long. If each memory fades, the chance that \emph{anyone} remembers fades too, however many are on board (\lean{crew\_fades}). Now compare a device that simply holds the value, and let it be a poor one that is often misread. Its reliability may be low, but it is the same tomorrow as today. Hence:
+
+\begin{quote}
+\textbf{Theorem} (\lean{device\_beats\_pilots}). For any crew, of any size and any experience, and any device that holds a value and is read correctly with any positive probability, there is a delay beyond which the device is more reliable than the chance that at least one pilot recalls the value.
+\end{quote}
+
+This is our version of Hutchins's sentence. Bugs and cards aren't there because pilots are careless, or because there are too few of them. If a system has to hold something over a long enough gap in which nobody can attend to it, then on this theory of memory, part of the system has to be something other than memory.
+
+Two limits should be stated plainly. The theorem says that there is such a delay. It doesn't say that the half hour before landing is long enough, and settling that would take parameters fitted to pilots, which we don't have. It also supposes that nobody rehearses. Hutchins points out that there are ``ample opportunities for rehearsals'' in the cockpit (p.~281), and the theory agrees that they help: seeing a value again makes it more likely to be recalled (\lean{seeing\_raises}). But consider what a pilot has to look at in order to refresh a fading memory. It is the card, or the bug.
+
+\section{A different task, and a prediction}
+
+Hutchins insists that bugs are not memory aids. ``Speed bugs do not help pilots remember speeds; rather, they are part of the process by which the cockpit system remembers speeds'' (p.~283). With the bugs set, the pilot no longer recalls a number, reads another number from a scale, and compares the two. The pilot simply sees which side of a marker the needle is on.
+
+For this to work the two procedures have to give the same answer, and they do, for any dial on which position increases with speed (\lean{routes\_agree}). A theorem like that won't keep anyone up at night, but it does say exactly why the substitution is safe. The more interesting question is what the substitution buys. The new task still depends on the pilot's memory, because a bug is only useful to somebody who remembers what it means. So both tasks rely on memory, and we can ask the same theory about each of them.
+
+The difference is that what a bug means is the same on every flight, whereas the speeds change with the weight of the airplane. Imagine, to begin with, that the speeds are different on every flight, and that the pilot, trying to recall them, has only something like ``today's speeds'' to go on, a cue that fits yesterday's just as well. Let $H_n = 1 + \frac12 + \dots + \frac1n$. Then on the $n$th flight
+\[
+P(\text{recall today's number}) = \frac{1}{\theta + H_n},
+\qquad
+P(\text{recall a bug's meaning}) = \frac{H_n}{\theta + H_n}
+\]
+(\lean{number\_recall}, \lean{meaning\_recall}). Since $H_n$ grows without limit, the first of these sinks toward zero and the second climbs toward one (\lean{experience\_diverges}). Every flight adds another number to compete with today's, and one more use of a meaning that never changes.
+
+Hutchins doesn't say this in the paper. It means that the bug is not just a convenience that spares the pilot some effort. It exchanges a task that experience makes \emph{harder} for one that experience makes \emph{easier}. The ingredients are familiar enough. The first half is proactive interference: Underwood \citep{underwood1957} showed long ago that much ordinary forgetting could be traced to the number of similar lists a person had learned before. The second is the familiar benefit of practicing something that always means the same thing \citep{schneider1977}. What the derivation adds is that both follow from one theory of memory, applied to the two tasks on either side of Hutchins's speed bug.
+
+\section{What we don't know, and what to do about it}
+\label{sec:cue}
+
+The prediction has a soft spot. We said that the pilot's cue fits every flight equally well. Why should it? A pilot might think, not ``what are today's speeds?'', but ``what are the speeds for 122,000 pounds?'' That is a different cue, and it changes everything. Weights recur. Each flight at a given weight is then another rehearsal of the same row of the table, and experience ought to \emph{help}. Indeed, if the cue picks out today's item perfectly, we can prove that the earlier flights do no harm at all (\lean{separated\_recall}).
+
+So which cue do pilots use? We have no idea. No theorem will tell us, and it would be a mistake to pick the answer that makes the better story. This is worth dwelling on, because every formal theory of a real task will run into questions of this kind, and it isn't obvious how it should treat them.
+
+\subsection{Leave it open, but out loud}
+
+In a simulation, such a choice has to be made before the program will run. Somebody writes down a cue, the program works, and the decision disappears into the code. Here it can stay open. In our definitions the cue is a parameter, and each pilot in a crew has their own. The theorems can then be sorted by what they need to know about it.
+
+Some need nothing. The delay theorem holds for any cue, and for a crew whose members all use different ones. The results on cross-checking in the next section don't mention cues. For these, the open question is simply not a gap in the argument. Others depend on the answer, and the prediction about experience is one. This sorting is useful in itself, because it tells us which experiments are worth the trouble. If all we cared about was why cockpits need bugs, we wouldn't have to ask the pilots anything.
+
+\subsection{Let the theory say what to look for}
+
+When the answer does matter, the theory can help to find it, by saying where the possibilities come apart. To get a feel for this in a more realistic setting, in which weights recur, we simulated pilots flying airplanes at ten different weights in random order (Table~\ref{tab:cue}). These are simulations at one setting of the parameters. They suggest theorems, but they aren't theorems yet.
+
+\begin{table}[ht]
+\centering
+\caption{Simulated probability of recalling today's speeds after $n$ flights, when ten landing weights recur at random. The cue discounts each wrong weight's speeds by a factor $\mu$: at $\mu=1$ it fits them all alike (``today's speeds''), and at $\mu=0$ only today's weight fits. $\theta = 1/2$; averages over 2{,}000 histories (\code{Cockpit/analysis/cue\_table.py}).}
+\label{tab:cue}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{6}{c}{Flights} \\
+\cmidrule(l){2-7}
+Cue & 1 & 3 & 10 & 30 & 100 & 300 \\
+\midrule
+``Today's speeds'' ($\mu=1$)   & .67 & .47 & .35 & .29 & .25 & .23 \\
+Partly by weight ($\mu=1/10$)  & .67 & .65 & .64 & .62 & .62 & .61 \\
+By weight ($\mu=0$)            & .67 & .68 & .70 & .72 & .74 & .75 \\
+\midrule
+Group: 1/4 by today, 3/4 by weight & .67 & .63 & .61 & .61 & .62 & .62 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The two pure cases differ not just in degree but in direction: with experience, recall falls for one and rises for the other. There should be a difference in the errors as well. A pilot who cues by ``today'' should tend to come up with speeds from recent flights, while one who cues by weight, if the match is imperfect, should come up with speeds for neighboring weights. An experiment could be quite simple. Cover the bugs and the card, ask pilots of differing experience for the speeds, and look at what they say when they are wrong.
+
+It might be simpler still to ask them how they do it. That would be a fine place to start, although what people say about their own cues is evidence about those cues, and not the same thing as the cues themselves. The errors provide a way to check.
+
+\subsection{When the answer is ``some do and some don't''}
+
+Suppose we ask, and some pilots cue by weight while others don't. This is perhaps the likeliest outcome, and it is the one for which an average is most misleading. Look at the last line of Table~\ref{tab:cue}. After the first few flights the group seems to show that experience makes no difference, when in fact it is helping three quarters of the pilots and hurting the rest. The flat line describes nobody. That averages can do this is an old lesson about learning curves \citep{estes1956}, and Siegler \citep{siegler1987} showed how badly it can mislead when children who use different strategies in arithmetic are averaged together.
+
+The table also holds a subtler warning. The line for pilots who all cue \emph{partly} by weight is nearly flat too. So a flat average could mean a mixture of two kinds of pilot, or just one kind with an imperfect cue, and the average alone can't say which. We would have to look at individuals, and at their errors.
+
+Formally, a mixed population is not a difficulty. The fixed cue would be replaced by a probability distribution over cues, and that distribution could describe differences among pilots, or one pilot on different days. The second possibility suggests something further. People who have several ways of solving a problem don't choose among them at random. In the strategy-choice models developed for children's arithmetic \citep{siegler1984,shrager1998}, the choice itself depends on what has worked before. If cueing by weight works better and better with experience, pilots might be expected to drift toward it. The proportion of each kind would then no longer be a number to be fitted, but something for the theory to predict. We leave that for later.
+
+\subsection{The general point}
+
+None of this is peculiar to pilots. A formal theory of a real task will always contain questions that only observation can answer, and the temptation is to hide them in an assumption. The alternative we have tried to follow has four parts. Give the unknown a name and make it a parameter. Prove what can be proved whatever its value. Mark clearly which results depend on it. And use the theory to find an observation that would tell the possibilities apart, remembering that the truth may be a mixture of them.
+
+A proof assistant encourages this, because it won't let an assumption go unstated. But it guarantees only that the conclusions follow. It was we who noticed that the cue mattered, and we could easily have buried it in a definition and moved on.
+
+\section{When two pilots are better than one}
+
+The checklist on final approach has each pilot compare their own bugs with the other pilot's, and with the card (p.~274). Hutchins sees in such routines a system rich in ``redundant representation,'' processing and checking (p.~286). So let us ask what all this checking can be relied upon to catch.
+
+Start with the good news. Suppose both pilots set their bugs from the posted card, each slipping now and then with probability at most $\varepsilon$, and independently of the other. For an error to survive a comparison of the two dials, both pilots must be wrong, and wrong in the same way. The chance of that is at most $\varepsilon^2$ (\lean{agreeing\_error\_le}). If each slips once in a hundred times, both slip in agreement no more than once in ten thousand.
+
+Now change one small thing. Rather than look at the card, the second pilot sets the bugs from what the first one says. There are still two pilots and two dials, and the dials are still compared. But if the first pilot misreads the card, the mistake is spoken, heard, and faithfully set on the other side. The dials then agree on the wrong value about as often as the first pilot errs (\lean{spoken\_route\_couples}). Reading the number back doesn't help, because it checks what was heard and not what was read (\lean{readback\_blind}). Hutchins observed that posting the card ``creates a new trajectory'' by which the information can reach the pilot flying (p.~276), and here we can see what that trajectory is worth. It is the difference between $\varepsilon$ and $\varepsilon^2$.
+
+The bad news comes from further upstream. Suppose the wrong card was chosen to begin with, perhaps because somebody misread the weight. If both pilots then copy it perfectly, bug agrees with bug, and both agree with the card. Every check passes, with certainty, and every speed is wrong (\lean{shared\_source\_blind}). It follows that however careful the pilots are, undetected error can't be brought below roughly the chance of choosing the wrong card (\lean{crosscheck\_floor}). The only check that can catch this one goes back behind the card, and compares the weight printed on it with the weight shown on the fuel gauge (\lean{upstream\_check}). Hutchins notes that this check is available, and useful for just this purpose (p.~276). And if the gauge itself is wrong, that check is blind in its turn (\lean{indicator\_blind}).
+
+All of these come down to one principle: \emph{a check between two copies catches what went wrong after their paths parted, and nothing from before.} The principle isn't new. It is the reason that engineers worry about common causes of failure, and the same worry arises when several teams write versions of one program in the hope that their mistakes will be independent \citep{littlewood1989}. Nor is it only theoretical in aviation. Henriqson and colleagues \citep{henriqson2011}, in a study whose title deliberately echoes Hutchins's, examined 22 events involving wrong \emph{takeoff} speeds and asked why such errors are so hard to detect. We would like to know how many of them were upstream of every check that was made.
+
+It should be said that this part of the story is about the structure of the cockpit and not about the minds in it. The slips are simply assumed, with whatever probability you like. A fuller account would derive them from memory too, and we have made only a small start: on the card that Hutchins reproduces, a simulated pilot who reads and sets one speed at a time does much better than one who tries to hold all four (\lean{interleaving\_safer}). That is a single example at a single setting, and the absolute numbers mean little.
+
+\section{Telling}
+
+The two halves of the paper meet in what happens when one pilot tells another a value. In the theory of memory, hearing something is an event like any other. It strengthens the memory of what was heard and, since memories compete, it weakens everything else. If what you are told is right, your memory has been repaired. If it is wrong, you are now more likely to ``remember'' the wrong value, and less likely to remember the right one (\lean{telling\_couples}). A value you had never met before can now be recalled as well (\lean{telling\_plants}). The theorem doesn't ask whether what was said is true, because the memory has no way of knowing.
+
+So communication both repairs and contaminates, and on this account they are not two processes to be weighed against each other but one process, seen on a good day and a bad one. Something similar turns up in the field. In their analysis of altitude deviations, Palmer, Hutchins and their colleagues \citep{palmer1993} describe expectations that let crews reconstruct a garbled clearance, and that also let them reconstruct the wrong one.
+
+There is practical advice here that could be tested. A pilot who is asked ``is it 128?'' has already been told. One who is asked ``what have you got?'' has not. If the check is meant to be against the pilot's own memory, the second question ought to catch more errors.
+
+\section{Related work}
+
+We are not the first to bring a proof assistant to distributed cognition. Masci, Curzon, Blandford and Furniss \citep{masci2011} formalized the information-flow part of DiCoT, a method for analyzing distributed cognitive systems, in the PVS system, and applied it to a medical setting. Their aim was to specify such systems and to verify properties of how information moves through them. Ours is complementary: to ask what a theory of the individual mind implies about the system it belongs to. The two ought to fit together, with their account of the flow and ours of what happens to the information when it passes through a person.
+
+We have also used only a corner of Hutchins's work. His study with Klausen \citep{hutchins1996} follows information through a crew whose members share expectations, so that a glance can serve as a request. His work with Palen \citep{hutchins1997} shows meaning being built jointly out of gesture, speech and the layout of an instrument panel. Nothing here touches either. He also stresses that bugs move work from a busy time to a quiet one, and from overworked eyes to idle ears, and we have no account of workload or of the senses.
+
+\section{Conclusion}
+
+Distributed cognition is sometimes presented as an alternative to the study of individual minds. The sentence we began with suggests a different relation. The properties of the cockpit can't be read off the properties of the pilots, but they aren't independent of them either. Because memories fade, the cockpit needs things that don't. Because memories compete, it needs markers whose meaning never changes, at least for pilots who cue as we first supposed. And because pilots who share a source also share its mistakes, it matters not only that there are two of them, but where each one got the number.
+
+These conclusions rest on a particular theory of memory, with its decay fixed for convenience at one value, and on cases that are simpler than any real approach. We don't claim to have shown that they are true of pilots. We have shown what follows from what, and, where the answer depends on something we don't know, we have tried to say so, and to say how one might find out.
+
+\section*{Acknowledgements}
+
+The Lean programming and the first draft of this paper were done by Claude Code (Opus 5.5) with guidance from the author. Any remaining errors, including hallucinations, are the author's alone.
+
+\bibliographystyle{unsrtnat}
+\bibliography{refs}
+
+\end{document}
