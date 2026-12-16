@@ -41,4 +41,6 @@ python3 Cockpit/analysis/cockpit_check.py # from the repo root: the exact-fracti
 
 The paper: `paper/paper.pdf` (first draft; `make` in `paper/` rebuilds it).
 
+How the Lean works: `guide/guide.pdf`, a short hacker's guide followed by a lecture that goes through the definitions, proves each main theorem by hand, and shows how the Lean does it. `make` in `guide/` rebuilds it, taking the Lean excerpts and line numbers from the source; `guide/worked_examples.py` recomputes its numbers.
+
 Postulates, conditions and idealizations: `notes/Cockpit_POSTULATES.md`. Hutchins's claims and their status: `notes/Cockpit_CLAIMS.md`.

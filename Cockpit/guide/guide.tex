@@ -1,0 +1,805 @@
+\documentclass[11pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{xcolor}
+\usepackage{booktabs,longtable,array,enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{fvextra}
+\usepackage[hidelinks]{hyperref}
+
+\DeclareUnicodeCharacter{2192}{\ensuremath{\to}}
+\DeclareUnicodeCharacter{2190}{\ensuremath{\leftarrow}}
+\DeclareUnicodeCharacter{2194}{\ensuremath{\leftrightarrow}}
+\DeclareUnicodeCharacter{2200}{\ensuremath{\forall}}
+\DeclareUnicodeCharacter{2203}{\ensuremath{\exists}}
+\DeclareUnicodeCharacter{27E8}{\ensuremath{\langle}}
+\DeclareUnicodeCharacter{27E9}{\ensuremath{\rangle}}
+\DeclareUnicodeCharacter{2260}{\ensuremath{\neq}}
+\DeclareUnicodeCharacter{2227}{\ensuremath{\wedge}}
+\DeclareUnicodeCharacter{00AC}{\ensuremath{\neg}}
+\DeclareUnicodeCharacter{2264}{\ensuremath{\le}}
+\DeclareUnicodeCharacter{2208}{\ensuremath{\in}}
+\DeclareUnicodeCharacter{2209}{\ensuremath{\notin}}
+\DeclareUnicodeCharacter{00D7}{\ensuremath{\times}}
+\DeclareUnicodeCharacter{03B1}{\ensuremath{\alpha}}
+\DeclareUnicodeCharacter{03B2}{\ensuremath{\beta}}
+\DeclareUnicodeCharacter{03B5}{\ensuremath{\varepsilon}}
+\DeclareUnicodeCharacter{03BC}{\ensuremath{\mu}}
+\DeclareUnicodeCharacter{03B8}{\ensuremath{\theta}}
+\DeclareUnicodeCharacter{03C1}{\ensuremath{\rho}}
+\DeclareUnicodeCharacter{2218}{\ensuremath{\circ}}
+\DeclareUnicodeCharacter{25B8}{\ensuremath{\blacktriangleright}}
+\DeclareUnicodeCharacter{00B7}{\ensuremath{\cdot}}
+\DeclareUnicodeCharacter{22A2}{\ensuremath{\vdash}}
+\DeclareUnicodeCharacter{207B}{\ensuremath{^{-}}}
+\DeclareUnicodeCharacter{00B9}{\ensuremath{^1}}
+\DeclareUnicodeCharacter{00B2}{\ensuremath{^2}}
+\DeclareUnicodeCharacter{2081}{\ensuremath{_1}}
+\DeclareUnicodeCharacter{2082}{\ensuremath{_2}}
+\DeclareUnicodeCharacter{2026}{\ldots}
+\DeclareUnicodeCharacter{00B0}{\ensuremath{^\circ}}
+
+\fvset{fontsize=\fontsize{8.3}{10.2}\selectfont,frame=leftline,framesep=2mm,framerule=0.6pt,
+  rulecolor=\color{gray!60},breaklines=true,breakanywhere=false}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\makeatletter
+% leanref: a declaration's name, with its file and line
+\newcommand{\leanref}[2]{\code{\detokenize{#2}}\,\allowbreak{\footnotesize\color{gray!80!black}[\code{#1}:\csname ln@#1.\detokenize{#2}\endcsname]}}
+\newcommand{\snip}[2]{\VerbatimInput{snips/#1.\detokenize{#2}.txt}}
+\newcommand{\snipfull}[2]{\VerbatimInput{snips/#1.\detokenize{#2}.full.txt}}
+\makeatother
+\newcommand{\lean}[1]{\code{\detokenize{#1}}}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{exercise}{Exercise}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+\newtheorem*{inlean}{In the Lean}
+
+\newcommand{\Prob}{\mathbf{P}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\none}{\varnothing}
+
+\title{The Cockpit, Line by Line\\[0.5ex]\large A Hacker's Guide, and then a Lecture,\\on the Lean behind \emph{Why the Cockpit Remembers}}
+\author{Jeff Shrager}
+\date{Draft, December 2026}
+
+\begin{document}
+\input{snips/lines.tex}
+\sloppy
+\maketitle
+
+\begin{quote}\small
+\emph{Warning}: Large parts of this document were created using AI assistance. \emph{Doveryai, No Proveryai!} (Trust, but verify.) In this case, happily, the second half is easier than usual. The theorems have been checked by Lean, and the Lean excerpts and line numbers below are extracted from the source by a script each time the document is built. The \emph{prose}, including the hand proofs, has not been checked by any machine.
+\end{quote}
+
+\setcounter{tocdepth}{1}
+\makeatletter\renewcommand{\l@section}{\@dottedtocline{1}{0em}{2em}}\makeatother
+\tableofcontents
+
+\newpage
+\part{The Hacker's Guide}
+
+\section{Before you arrive: what is this pile of Lean?}
+
+\code{Cockpit/} is a Lean 4 package of seven files, a little over 1{,}500 lines. It takes some observations that Edwin Hutchins made about how airline pilots manage their landing speeds,\footnote{E.~Hutchins (1995), How a cockpit remembers its speeds, \emph{Cognitive Science} 19, 265--288. Page numbers below are to this paper.} and derives versions of them from a theory of individual human memory. The theory of memory is not in this package. It lives next door, in CogLib, the shared part of the CogLean library, and it was put there for other purposes.
+
+The companion paper, in \code{Cockpit/paper/}, says why anybody should care. This document is about how it works. Part~I is a quick tour, for somebody who wants to find their way around. Part~II is a lecture. It goes through the whole development in order, with the definitions stated mathematically, every main theorem proved by hand, and then a look at how the Lean does it, which isn't always the same way.
+
+You should be comfortable with elementary probability and with proofs by induction. You don't need to know Lean, because Section~\ref{sec:reading} teaches enough of it to read the statements. Nor do you need to know how to fly.
+
+\subsection*{The situation, in one paragraph}
+
+A jet's wing must change shape as it slows, and each shape has a minimum safe speed, which depends on the airplane's weight. About half an hour before landing, one pilot finds the booklet page (the \emph{speed card}) for the current weight and props it up. Each pilot slides four little pointers, the \emph{speed bugs}, around the rim of their own airspeed dial to the speeds on the card. Later, as the needle comes down past each bug, they change the wing. One pilot is flying (the PF); the other isn't (the PNF), and does most of the looking up.
+
+\section{The map}
+
+\begin{center}
+\begin{tikzpicture}[font=\small,
+  b/.style={draw,rounded corners=2pt,align=center,inner sep=4pt,minimum height=8mm},
+  g/.style={b,fill=gray!12}, >={Stealth[length=2mm]}, node distance=7mm and 8mm]
+\node[g] (act) {CogLib\\\code{Activation}};
+\node[g,right=34mm of act] (dist) {CogLib\\\code{Distribution}};
+\node[b,below=of act] (media) {\code{Media}};
+\node[b,below=of media] (delay) {\code{Delay}};
+\node[b,below left=9mm and 12mm of delay] (exp) {\code{Experience}};
+\node[b,below=of exp] (coup) {\code{Coupling}};
+\node[b,below=of delay] (slips) {\code{Slips}};
+\node[b,below right=9mm and 12mm of delay] (cross) {\code{CrossCheck}};
+\node[b] (speed) at (dist |- delay) {\code{SpeedTask}};
+\draw[->] (dist)--(act); \draw[->] (act)--(media); \draw[->] (media)--(delay);
+\draw[->] (delay)--(exp); \draw[->] (exp)--(coup); \draw[->] (delay)--(slips);
+\draw[->] (delay)--(cross); \draw[->] (dist)--(speed);
+\draw[->] (speed) to[out=-115,in=25] (slips);
+\end{tikzpicture}
+\end{center}
+
+\noindent An arrow runs from a file to one that uses it. (Two arrows are left out: \code{Delay} also uses CogLib's \code{Practice}, for harmonic numbers, and \code{CrossCheck} also uses \code{Distribution}. And one arrow promises more than it delivers. All that \code{CrossCheck} takes from \code{Delay} is the definition of a proper distribution. It has nothing to do with memory.)
+
+\begin{center}\small
+\begin{tabular}{@{}lp{0.40\linewidth}l@{}}
+\toprule
+District & What happens there & Start reading at \\
+\midrule
+\code{Media} & What can hold a value: bugs, speech, a memory. Two laws, \emph{enduring} and \emph{fading}. & \leanref{Media}{Medium} \\
+\code{Delay} & Memory fades; crews fade; devices win. Seeing a value again. & \leanref{Delay}{recall_le} \\
+\code{Experience} & The same memory over many flights: numbers get harder, meanings easier. & \leanref{Experience}{number_recall} \\
+\code{SpeedTask} & The dial, the card, and two ways to decide when to change the wing. & \leanref{SpeedTask}{routes_agree} \\
+\code{CrossCheck} & Who copied what from whom, and what comparing can reveal. Pure probability, no psychology. & \leanref{CrossCheck}{fromCard} \\
+\code{Slips} & One computed case: setting four bugs from memory. & \leanref{Slips}{interleaving_safer} \\
+\code{Coupling} & Being told a value changes what you can check. & \leanref{Coupling}{telling_couples} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{A quick walk through}
+
+\paragraph{The land office.} Everything rests on two small ideas borrowed from CogLib. A \emph{distribution} is a list of outcomes with rational probabilities. A \emph{memory} is a clock and a list of chunks, where each chunk is an item together with the times it was used. Recall is a lottery in which a chunk's tickets are worth $1/\text{age}$ for each use, and a blank also holds a fixed number of tickets, $\theta$. That's the whole theory of mind in this building. If you remember just one thing, remember the lottery.
+
+\paragraph{Why devices win} (\code{Delay}). As the clock runs, every chunk's tickets lose value, but the blank's don't. So if you wait long enough you draw a blank, and so does everyone else on board. A device that holds still doesn't have to be good. It only has to still be there.
+
+\paragraph{Why bugs aren't memory aids} (\code{Experience}). Fly $n$ times. If the speeds were different every time, the same total of $H_n = 1+\frac12+\cdots+\frac1n$ tickets is spread over $n$ chunks, and today's has just one ticket. If instead you are recalling what a bug \emph{means}, which never changes, all $H_n$ tickets belong to a single chunk. It is the same lottery with the same number of tickets, and only the ownership differs.
+
+\paragraph{What checking can catch} (\code{CrossCheck}). Follow the arrows from source to copies. A comparison between two copies sees only what went wrong after their arrows parted.
+
+\paragraph{The dark side of talking} (\code{Coupling}). To be told something is to be handed tickets for it. The lottery doesn't know whether it's true.
+
+\section{Practical notes}
+
+Each line starts from the root of the repository.
+
+\begin{Verbatim}
+export PATH=$HOME/.elan/bin:$PATH
+cd Cockpit && lake build                   # CogLib, then this package; no Mathlib
+python3 Cockpit/analysis/cockpit_check.py  # the prototype, in exact fractions
+python3 Cockpit/guide/worked_examples.py   # the worked examples in this guide
+cd Cockpit/guide && make                   # this document
+\end{Verbatim}
+
+\noindent To see exactly what a theorem depends on, make a scratch file in \code{Cockpit/} and run it with \code{lake env lean}:
+
+\begin{Verbatim}
+import Cockpit
+#check @Cog.Cockpit.device_beats_pilots
+#print axioms Cog.Cockpit.device_beats_pilots
+\end{Verbatim}
+
+\noindent Nothing here uses \lean{sorry} (Lean's ``trust me''), and only Lean's three standard axioms may appear in the second answer. Everything is done in exact rational numbers, so every definition can also be \emph{run}: \code{\#eval} will draw you a pilot.
+
+\newpage
+\part{The Lecture}
+
+\section{How to read the Lean}
+\label{sec:reading}
+
+Let's begin with the statement of the main theorem, just as it appears in the source. It looks worse than it is.
+
+\snip{Delay}{device_beats_pilots}
+
+\noindent Everything before the last colon outside the brackets is what we are \emph{given}; everything after it is what is \emph{claimed}. Taking the pieces in order:
+
+\begin{itemize}[nosep]
+\item \code{(crew :\ List Pilot)} gives us any list of pilots, of any length.
+\item \code{(hc :\ ∀ p ∈ crew, p.Ok)} gives us a \emph{proof}, named \lean{hc}, that each pilot in the list satisfies \lean{Ok}. Hypotheses are arguments like any other. If you want to use the theorem, you have to supply one.
+\item \code{(v :\ Item)} is the value to be remembered, and \lean{look} is a function that takes the value on the device to a distribution over what the reader sees there, possibly nothing. (\lean{Option Item} means ``an item, or \lean{none}''.)
+\item \lean{hr} says that the device is read correctly with positive probability. The odd-looking \code{(· == some v)} is the test ``is it $v$?'', with the dot marking the blank to be filled in.
+\end{itemize}
+The claim is then: there is a $D$ such that for all $d \ge D$, the chance that anyone in the crew recalls $v$ after a delay $d$ is less than the chance of reading it from the device after the same delay.
+
+Two conventions are worth knowing from the start, because they matter later. In Lean's natural numbers, subtraction stops at zero, so $3 - 5 = 0$. And division by zero is defined, with $1/0 = 0$. Neither is a mistake, but each is a place where a formula might not mean what you assume, and we'll point them out when they bite.
+
+\paragraph{How proofs look, and what you have to trust.} After \lean{:= by} comes a \emph{tactic script}, a list of instructions for building a proof. A few do most of the work here. \lean{simp} rewrites with known equations. \lean{omega} settles linear arithmetic over the integers. \lean{grind} is a general finisher, which in this package mostly does algebra with fractions. \lean{induction} does what you think. Finally, \lean{decide +kernel} proves a closed statement about particular numbers by simply computing it. None of these has to be trusted. Each produces a proof object, and Lean's kernel, a comparatively small program, checks that object from scratch. What you \emph{do} have to trust is that the definitions say what we claim they say, and that is the main reason for this lecture.
+
+\section{Distributions}
+
+\begin{definition}[\leanref{Distribution}{Dist}]
+A \emph{distribution} over a type $A$ is a finite list of pairs $(a_i, p_i)$ with $a_i\in A$ and $p_i \in \Q$.
+\end{definition}
+
+That's all. The list need not add up to one, its entries need not be nonnegative, and the same outcome may be listed twice. This is a convenient way to be sloppy, since each operation can be defined without carrying proofs around. The price is that we must ask for good behavior when we need it. The \emph{probability} of an event is the sum of the weights of the entries that satisfy it, and the \emph{mass} is the probability of the event that is always true. Events are functions to \code{Bool}, so they can be computed.
+
+\snip{Distribution}{prob}
+\snip{Distribution}{bind}
+
+The operation \lean{bind} is the important one. It is a two-stage experiment: draw $a$ from $d$, then draw $b$ from $f(a)$. Every process in this package, whether recall, copying a card, or a whole approach to landing, is built by binding smaller ones. Its basic law is the law of total probability,
+\begin{equation}
+\Prob_{d \,\triangleright f}(E) \;=\; \sum_i p_i\, \Prob_{f(a_i)}(E),
+\label{eq:total}
+\end{equation}
+where $d\triangleright f$ is our shorthand for \lean{bind d f}. In the Lean this is \leanref{Distribution}{prob_bind_sum}.
+
+\begin{definition}[\leanref{Delay}{Proper}]
+A distribution is \emph{proper} if its weights are nonnegative and its mass is $1$.
+\end{definition}
+
+Binding proper distributions gives a proper distribution. From here on, every distribution we mention has nonnegative weights, and mass $1$ wherever that matters. The Lean statements carry these conditions explicitly, as \lean{Nonneg}, \lean{Proper} and \lean{mass} hypotheses, and the statements below leave them out. Three more facts, proved in \code{CrossCheck}, will do all the work in Section~\ref{sec:cross}. They are what you'd expect, and each is proved by induction on the list.
+
+\begin{lemma}[Monotonicity; \leanref{CrossCheck}{prob_mono}]\label{lem:mono}
+If $d$ is nonnegative and $E$ implies $G$, then $\Prob_d(E)\le\Prob_d(G)$.
+\end{lemma}
+
+\begin{lemma}[\leanref{CrossCheck}{prob_bind_ge}]\label{lem:ge}
+Let $d$ and every $f(a)$ be nonnegative. If $\Prob_{f(a)}(E)\ge q$ for every $a$ satisfying $G$, then $\Prob_{d\triangleright f}(E)\ge \Prob_d(G)\,q$.
+\end{lemma}
+\begin{proof}
+In \eqref{eq:total}, the terms with $a_i$ in $G$ contribute at least $p_i q$ each, and the rest are nonnegative.
+\end{proof}
+
+\begin{lemma}[\leanref{CrossCheck}{prob_bind_le}]\label{lem:le}
+Let $d$ be proper. If $\Prob_{f(a)}(E)\le q$ for every $a$, then $\Prob_{d\triangleright f}(E)\le q$.
+\end{lemma}
+
+Finally, there is the lottery. Given a list of outcomes with nonnegative \emph{strengths} $s(a)$, sampling picks each with probability $s(a)/\sum_{a'} s(a')$ (\leanref{Distribution}{sample}). The probability of an event is then its share of the total strength:
+\begin{equation}
+\Prob(E) = \frac{\sum_{a\in E} s(a)}{\sum_a s(a)} \qquad\text{(\leanref{Distribution}{prob_sample}).}
+\label{eq:sample}
+\end{equation}
+
+\section{The memory}
+\label{sec:memory}
+
+Here is the theory of individual memory on which everything rests. It is in CogLib, and nothing in it was changed for the cockpit.
+
+\subsection{Where it comes from}
+
+In ACT-R, a chunk $i$ that was used at times $t_1, t_2, \dots$ has at time $t$ the \emph{activation}
+\[
+A_i \;=\; \ln \sum_k (t-t_k)^{-\delta} \;-\; \pi\, m_i ,
+\]
+where $\delta$ is the rate of decay, $m_i$ counts the features on which the chunk fails to match the retrieval cue, and $\pi$ is the penalty for each one. The chunk is retrieved with probability proportional to $e^{A_i/s}$, where $s$ is the noise, and nothing is retrieved with probability proportional to $e^{\tau/s}$, where $\tau$ is the retrieval threshold.
+
+Now set $\delta = 1$ and $s=1$. The exponential undoes the logarithm, and the weight of a chunk becomes simply
+\[
+e^{A_i} = \Big(\sum_k \frac{1}{t-t_k}\Big)\,\mu^{m_i}, \qquad \mu = e^{-\pi},
+\]
+with $\theta = e^{\tau}$ for a blank. Every quantity is now rational, provided $\mu$ and $\theta$ are, so the theory can be run exactly. That is what we gain. What we give up is the freedom to choose $\delta$, and ACT-R's customary value is $\frac12$, not $1$. Section~\ref{sec:audit} returns to this.
+
+\subsection{The definitions}
+
+An \emph{item} is a list of bits, and a \emph{feature} is a position in it. For a list $\phi$ of features, $m(x,y)$ is the number of features in $\phi$ on which $x$ and $y$ differ.
+
+\begin{definition}
+A \emph{chunk} is a pair $(y,U)$ of an item and a list of times. A \emph{memory state} is a pair $(t, C)$ of a clock reading $t\in\N$ and a list $C$ of chunks. The \emph{parameters} are the compared features $\phi$, the mismatch factor $\mu$, and the blank's weight $\theta$.
+\end{definition}
+
+\snip{Activation}{Chunk}
+\snip{Activation}{ActState}
+\snip{Activation}{ActParams}
+
+\begin{definition}[Weights; \leanref{Activation}{baseWeight}, \leanref{Activation}{weight}]
+The \emph{base weight} of a list of uses at time $t$ is $B_t(U)=\sum_{u\in U} \frac{1}{t-u}$. For a probe $x$, the weight of an item $y$ is
+\[
+W_t(y\mid x)= \Big(\sum_{(y,U)\in C} B_t(U)\Big)\,\mu^{m(x,y)},
+\]
+and the weight of a blank, written $\none$, is $\theta$.
+\end{definition}
+
+\snip{Activation}{baseWeight}
+\snip{Activation}{weight}
+
+Here is the first place where the conventions bite. A use at the present moment has age $0$ and contributes $1/0 = 0$. Read naively, that would be a disaster, since the freshest memory would count for nothing. It does no harm, because studying an item records the use at the current time and \emph{then} advances the clock, so in any state reached by studying, every use is at least one step old.
+
+\snip{Activation}{study}
+
+\begin{definition}[Retrieval; \leanref{Activation}{retrieve}]
+Retrieval with probe $x$ samples from the outcomes $\none, y_1, y_2,\dots$ (the items of the chunks), in proportion to their weights.
+\end{definition}
+
+So, by \eqref{eq:sample}, when the chunks' items are all different,
+\begin{equation}
+\Prob(y\mid x)\;=\;\frac{W_t(y\mid x)}{\theta+\sum_{y'}W_t(y'\mid x)} .
+\label{eq:recall}
+\end{equation}
+
+\begin{remark}
+If two chunks held the same item, the list of outcomes would contain it twice. Studying never creates such a state, because it adds a use to an existing chunk when there is one. But nothing in the \emph{type} forbids it, so a theorem about ``any state'' has to allow for it. That is the reason for a puzzling extra factor in the next section.
+\end{remark}
+
+\begin{example}\label{ex:two}
+Take $\theta=\frac1{10}$ and a cue that matches everything. Pilot~1 studied some item at time 0 and then $v$ at time 1; it is now time 2. Pilot~2 studied only $v$, at time 0, and it is now time 1. Then $v$'s weight is $1$ for each, the competitor's is $\frac12$, and
+\[
+\Prob_1(v)=\frac{1}{\frac1{10}+1+\frac12}=\frac58,\qquad \Prob_2(v)=\frac{1}{\frac1{10}+1}=\frac{10}{11}.
+\]
+The chance that at least one of them has it is $1-\frac38\cdot\frac1{11}=\frac{85}{88}\approx .966$. We'll come back to these two.
+\end{example}
+
+\section{Media}
+
+\begin{definition}[\leanref{Media}{Medium}]
+A \emph{medium} for values in $V$, with states in $S$, consists of three functions: $\mathrm{write}:S\times V\to S$; $\mathrm{wait}:\N\times S\to S$; and $\mathrm{read}$, from $S$ to distributions over $V\cup\{\none\}$.
+\end{definition}
+
+We write $\rho_M(s,v,d)$ for the chance of reading $v$ from state $s$ after a delay $d$ (\leanref{Media}{Medium.pRead}). The point of so thin an abstraction is that a brass pointer and a human memory can be instances of the same thing, and then be compared. Two laws separate the media we care about.
+
+\begin{definition}[\leanref{Media}{Endures}, \leanref{Media}{FadesFrom}]
+$M$ \emph{endures} if waiting never changes what can be read: $\mathrm{read}(\mathrm{wait}(d,s))=\mathrm{read}(s)$ for all $s,d$. $M$ \emph{fades from} $s$ if for every value $v$ and every $r>0$ there is a $D$ such that $\rho_M(s,v,d)<r$ for all $d\ge D$.
+\end{definition}
+
+In other words, $M$ fades from $s$ if $\rho_M(s,v,d)\to 0$ for each $v$, written out because core Lean has no library of limits. There are three instances.
+
+\begin{itemize}[nosep]
+\item A \emph{device} (\leanref{Media}{device}) holds the last value written. Waiting does nothing to it. Reading goes through a function $\mathit{look}$, so it may be misread, and as often as you like. It endures, \emph{by definition}: the Lean proof is \lean{rfl}, meaning ``both sides are literally the same''.
+\item \emph{Speech} (\leanref{Media}{speech}) is erased by any wait of one step or more. It fades, also by definition.
+\item A pilot's \emph{memory} (\leanref{Media}{recallMedium}): writing is studying, waiting advances the clock and touches nothing else, and reading is retrieval with a fixed cue.
+\end{itemize}
+
+It's worth being blunt about the status of these. The first two facts are stipulations, and we learn nothing from them. The third is a real question. Each \emph{trace} decays by stipulation, but what we want to know about is the chance of \emph{recall}, and whether that goes to zero depends on what the trace is competing with.
+
+\section{Delay}
+\label{sec:delay}
+
+\subsection{One memory}
+
+Fix parameters with $0\le\mu\le1$ and $\theta>0$, and a state $s=(t,C)$ in which no use lies in the future (\leanref{Delay}{Past}). Let $u(y)$ be the total number of uses of $y$, let $k(y)$ be the number of times $y$ appears among the outcomes, and put $C_y=k(y)\,u(y)$ (\leanref{Delay}{recallConst}). For any state reached by studying, $k(y)$ is $0$ or $1$, and $C_y$ is just the number of times $y$ was studied.
+
+\begin{lemma}[\leanref{Delay}{baseWeight_le}]\label{lem:base}
+If every $u\in U$ satisfies $u\le t$, then for $d\ge1$, $B_{t+d}(U)\le |U|/d$.
+\end{lemma}
+\begin{proof}
+Each term is $1/(t+d-u)$, and $t+d-u\ge d$.
+\end{proof}
+
+\begin{theorem}[The rate of forgetting; \leanref{Delay}{recall_le}]\label{thm:rate}
+For every cue $x$, item $y$ and delay $d\ge1$ without rehearsal,
+\[
+\Prob(y\mid x)\;\le\;\frac{C_y}{\theta\, d}.
+\]
+\end{theorem}
+\begin{proof}
+By \eqref{eq:sample}, the probability is $k(y)\,W/T$, where $W=W_{t+d}(y\mid x)$ and $T$ is the total weight.
+
+\emph{The numerator is small.} By Lemma~\ref{lem:base}, summed over the chunks that hold $y$, and since $\mu^{m}\le1$, we have $W\le u(y)/d$.
+
+\emph{The denominator is not.} The blank is among the outcomes and all weights are nonnegative, so $T\ge\theta$ (\leanref{Delay}{theta_le_total}).
+
+Hence $k(y)W/T\le k(y)\,u(y)/(d\,\theta)$.
+\end{proof}
+
+The proof uses almost nothing about what else is in memory. Other chunks only enlarge $T$, which helps. So the bound can be quite loose, but it holds for any history at all. It also shows plainly what forgetting \emph{is} in this theory. The other memories are fading too, so in the long run $y$ holds its own against them. What it can't hold its own against is $\theta$, the one weight that doesn't decay.
+
+\begin{corollary}[\leanref{Delay}{recall_fades}]\label{cor:fades}
+The memory fades from $s$.
+\end{corollary}
+\begin{proof}
+Given $r>0$, pick a natural number $n>C_y/(r\theta)$ and let $D=n+1$. For $d\ge D$ we get $C_y/(\theta d)<r$.
+\end{proof}
+
+\begin{inlean}
+``Pick a natural number larger than $q$'' is the Archimedean property, and it needs a proof. In \leanref{Delay}{exists_nat_gt} we borrow one from an unexpected place. CogLib had already shown that the harmonic numbers are unbounded, for a theorem about practice curves. So there is an $n$ with $q<H_n$, and since $H_n\le n$, that $n$ will do. It's like borrowing a fire engine to fill a kettle, but the engine was already parked outside.
+\end{inlean}
+
+\subsection{Many memories}
+
+Suppose now that several pilots recall independently. In Lean, \leanref{Delay}{readAll} draws from each in turn and collects the results, and \leanref{Delay}{pAny} is the probability that $v$ is somewhere in the collection.
+
+\begin{lemma}[\leanref{Delay}{pAny_cons_le}]\label{lem:union}
+For proper distributions $d, d_1,\dots,d_k$,
+\[
+\Prob_{\mathrm{any}}(d,d_1,\dots,d_k;\,v)\;\le\;\Prob_d(v)+\Prob_{\mathrm{any}}(d_1,\dots,d_k;\,v).
+\]
+\end{lemma}
+\begin{proof}
+Let $p=\Prob_d(v)$ and let $a$ be the second term on the right. If the first pilot has it, which happens with chance $p$, the event is certain. If not, it has chance $a$. So the left side is $p+(1-p)a\le p+a$.
+\end{proof}
+
+\begin{theorem}[More heads don't help; \leanref{Delay}{crew_fades}]\label{thm:crew}
+If each of finitely many memories fades, then for every $v$ and $r>0$ there is a $D$ such that for $d\ge D$ the chance that \emph{any} of them yields $v$ is below $r$.
+\end{theorem}
+\begin{proof}
+By induction on the number of pilots. With none, the chance is $0$. Otherwise, choose $D_1$ so that the first pilot is below $r/2$ from then on, and $D_2$, by the induction hypothesis, so that the others together are. Take $D=\max(D_1,D_2)$ and apply Lemma~\ref{lem:union}.
+\end{proof}
+
+The order of the quantifiers is the whole content of this. The crew is fixed first, and only then do we wait. For a \emph{fixed} delay, adding enough pilots can push the chance up again. What can't be done is to choose a crew once that will serve for every delay.
+
+\begin{remark}
+The union bound itself, $\Prob(\bigcup A_i)\le\sum\Prob(A_i)$, doesn't need independence, so pilots whose memories fail together would do no better. The Lean theorem is stated only for the independent case, because independence is built into \lean{readAll}.
+\end{remark}
+
+\subsection{The main theorem}
+
+\begin{theorem}[\leanref{Delay}{device_beats_pilots}]\label{thm:main}
+Let a crew of pilots be given, each with parameters $0\le\mu\le1$ and $\theta>0$, a memory with no future uses, and a cue of their own. Let a device hold $v$ and be read correctly with probability $r>0$. Then there is a $D$ such that for every delay $d\ge D$ without rehearsal,
+\[
+\Prob(\text{some pilot recalls } v \text{ after } d)\;<\;\Prob(v\text{ is read from the device after }d)=r .
+\]
+\end{theorem}
+\begin{proof}
+Each pilot's memory fades, by Corollary~\ref{cor:fades}. So the crew's chance falls below $r$ from some $D$ on, by Theorem~\ref{thm:crew}. The device endures, so its chance is still $r$.
+\end{proof}
+
+The Lean takes one step in between. \leanref{Delay}{enduring_beats_crew} proves this for \emph{any} enduring medium against \emph{any} fading ones, with no mention of pilots or of ACT-R. Theorem~\ref{thm:main} then just checks that pilots and devices qualify. That is the place to plug in a different theory of memory: show that it fades, and you get the conclusion for nothing.
+
+\snipfull{Delay}{enduring_beats_crew}
+
+\noindent Read the proof aloud and it is the one above. \lean{obtain} unpacks the $D$ that \lean{crew_fades} provides; \lean{hE} is used twice, to turn ``after $d$'' and ``after $0$'' into ``now''.
+
+\begin{example}
+Return to the two pilots of Example~\ref{ex:two}, and give them a device that is misread one time in ten.
+\begin{center}
+\begin{tabular}{rcccc}
+\toprule
+$d$ & pilot 1 & pilot 2 & either & device\\
+\midrule
+0 & $5/8$ & $10/11$ & $85/88\approx.966$ & .9\\
+1 & $15/28$ & $5/6$ & $155/168\approx.923$ & .9\\
+2 & $20/41$ & $10/13$ & $470/533\approx.882$ & .9\\
+10 & $60/181$ & $10/21$ & $2470/3801\approx.650$ & .9\\
+\bottomrule
+\end{tabular}
+\end{center}
+The pilots win at first, and have lost by $d=2$. The theorem's own bounds are far more cautious. With $C_v=1$ for each pilot, Theorem~\ref{thm:rate} and the union bound give $\frac{1}{\theta d}+\frac1{\theta d}=\frac{20}{d}$, which doesn't drop below $.9$ until $d=23$. The Lean file records the two ends of this table, $d=0$ and $d=10$, as a computed theorem (\leanref{Delay}{twoPilots_values}), so that we know that the hypotheses can be met and that the conclusion isn't there from the start.
+\end{example}
+
+\subsection{Seeing it again}
+\label{sec:seeing}
+
+Suppose that during the delay a pilot glances at the card. In the model (\leanref{Activation}{rehearse}) this adds $j$ uses of $y$, one step in the past, and leaves the clock alone. Each adds $1/1$ to the base weight of $y$'s chunk. If $B$ is the total base weight of $y$, held in $k$ chunks, the new total is $B+kj$, so $W(y)$ is multiplied by
+\[
+\rho = 1+\frac{kj}{B}
+\]
+whatever the cue, and no other weight changes. CogLib had this already (\leanref{Activation}{retrieve_rehearse}).
+
+\begin{theorem}[\leanref{Delay}{seeing_raises}, \leanref{Delay}{seeing_lowers_others}]\label{thm:seeing}
+Let $\theta>0$, $\mu\ge0$, $j\ge1$ and $B>0$, and let the clock read at least $1$. If $y$ had a positive chance of recall, then seeing it strictly raises that chance. If $z\ne y$ also had a positive chance, then seeing $y$ strictly lowers the chance of $z$.
+\end{theorem}
+\begin{proof}
+Let $W>0$ be $y$'s weight and $R$ the weight of everything else, blank included, so $R\ge\theta>0$. Since $\rho>1$ we have $WR<\rho WR$, and adding $\rho W^2$ to both sides gives $W(\rho W+R)<\rho W(W+R)$. Dividing,
+\[
+\frac{W}{W+R}<\frac{\rho W}{\rho W+R}.
+\]
+For $z$, with weight $Z>0$, the numerator hasn't changed and the denominator has grown: $\dfrac{Z}{\rho W+R}<\dfrac{Z}{W+R}$.
+\end{proof}
+
+Notice what $\theta>0$ is doing in the first half. If there were no blank and $y$ were the only item in memory, its chance would already be $1$ and could not be raised. The second half is nothing but competition for a fixed total of one. It looks harmless here. In Section~\ref{sec:coupling} it will be the villain.
+
+\section{Experience}
+\label{sec:experience}
+
+Now let the clock run over a career. There is one time step per flight, and on each flight the pilot uses one item once. Write $H_n=\sum_{i=1}^n\frac1i$.
+
+\snip{Experience}{flights}
+
+\subsection{A different number every time}
+
+\begin{theorem}[\leanref{Experience}{number_recall}]\label{thm:number}
+Let the items $f(0),f(1),\dots$ be all different, and let the cue $x$ match every one of them, $m(x,f(i))=0$. Then on the $n$-th flight (for $n\ge1$), just after it is used, today's item is recalled with probability
+\[
+\frac{1}{\theta+H_n}.
+\]
+\end{theorem}
+\begin{proof}
+After $n$ flights the clock reads $n$, and there are $n$ chunks, the $i$-th used once, at time $i$, for $i=0,\dots,n-1$. With a cue that matches everything, $\mu^{m}=1$ throughout, so the weights are $\frac{1}{n-i}$. Today's item, $i=n-1$, has weight $1$. The weights of all of them add up to
+\[
+\sum_{i=0}^{n-1}\frac1{n-i}=H_n .
+\]
+Now apply \eqref{eq:recall}.
+\end{proof}
+
+\begin{inlean}
+The Lean numbers flights from zero, so its statement has \lean{n + 1} where ours has $n$, and the condition $n\ge1$ disappears.
+
+``There are $n$ chunks, the $i$-th used once'' is the sort of sentence that a hand proof gets for free and a machine doesn't. Writing out the list of chunks and computing with it would be miserable. Instead we carry an invariant:
+\snip{Experience}{OncePerStep}
+\noindent No two chunks share an item, and if you string together all the chunks' uses in order, you get $0,1,\dots,t-1$. Studying a \emph{new} item preserves this (\leanref{Experience}{OncePerStep.study}). Then the sum of the chunks' base weights is the base weight of the strung-together list (\leanref{Experience}{sum_baseWeight}), and CogLib already knew that the base weight of $0,\dots,n-1$ at time $n$ is $H_n$ (\leanref{Practice}{baseWeight_spaced}). We never have to say which chunk has which time.
+\end{inlean}
+
+\subsection{The same meaning every time}
+
+\begin{theorem}[\leanref{Experience}{meaning_recall}]\label{thm:meaning}
+If the same item $m$ is used on every flight, and the cue matches it, then on the $n$-th flight it is recalled with probability $\dfrac{H_n}{\theta+H_n}$.
+\end{theorem}
+\begin{proof}
+There is one chunk, with uses $0,\dots,n-1$, whose weight at time $n$ is $H_n$. There is nothing else in memory but the blank.
+\end{proof}
+
+Put the two formulas side by side. The denominators are \emph{the same}. The two pilots have had the same amount of practice, it has decayed by the same amount, and the total weight in memory is $\theta+H_n$ in both cases. All that differs is whose weight it is. In one memory it has been divided among $n$ chunks, and in the other it has been accumulated by one. That is the sense in which a speed bug doesn't improve the pilot's memory: it changes what the practice is practice \emph{of}.
+
+\begin{theorem}[\leanref{Experience}{experience_monotone}, \leanref{Experience}{experience_diverges}]\label{thm:diverge}
+Let $\theta>0$. Under the conditions of Theorems~\ref{thm:number} and \ref{thm:meaning}, each flight strictly lowers the first probability and strictly raises the second. For every $r>0$ there is an $N$ such that after more than $N$ flights the first is below $r$ and the second above $1-r$.
+\end{theorem}
+\begin{proof}
+$H_n$ is strictly increasing, which gives the first claim, using $\frac{H}{\theta+H}=1-\frac{\theta}{\theta+H}$ for the second probability. For the limits, choose $N$ with $H_N>(1+\theta)/r$, so that $rH_n>1+\theta$ for all $n\ge N$. Then $r(\theta+H_n)>1$, which is the claim about the first probability, and $r(\theta+H_n)>\theta$, so $\frac{\theta}{\theta+H_n}<r$, which is the claim about the second.
+\end{proof}
+
+That $H_n$ is unbounded is Oresme's argument from the fourteenth century: each doubling of $n$ adds at least $\frac12$, so $H_{2^j}\ge j/2$ (\leanref{Practice}{harmonic_pow_two}).
+
+\begin{example}
+With $\theta=\frac12$:
+\begin{center}
+\begin{tabular}{rccc}
+\toprule
+$n$ & $H_n$ & today's number & a bug's meaning\\
+\midrule
+1 & 1 & $2/3$ & $2/3$\\
+2 & $3/2$ & $1/2$ & $3/4$\\
+3 & $11/6$ & $3/7$ & $11/14$\\
+10 & $7381/2520$ & $2520/8641\approx.29$ & $7381/8641\approx.85$\\
+\bottomrule
+\end{tabular}
+\end{center}
+They start out equal. But don't be misled by the word ``diverges''. Since $H_n\approx\ln n+0.577$, the approach to the limits is logarithmic. For recall of the number to fall to $.2$ takes about 50 flights; to reach $.1$ takes about 7{,}500, which is a career. Nearly all the action is at the start, and a study that compared pilots with 2{,}000 and 4{,}000 flights could easily miss the effect altogether.
+\end{example}
+
+\subsection{The condition that matters}
+
+In Theorem~\ref{thm:number} the cue matches every past flight equally well. Here is what happens at the opposite extreme.
+
+\begin{theorem}[\leanref{Experience}{separated_recall}]\label{thm:sep}
+Suppose $\mu=0$, and the cue matches today's item but differs from each earlier one on at least one compared feature. Then today's item is recalled with probability $\frac{1}{\theta+1}$, however many flights there have been.
+\end{theorem}
+\begin{proof}
+Every earlier chunk has $m\ge1$, so its weight carries a factor $0^m=0$. What is left is today's weight, $1$, and the blank's.
+\end{proof}
+
+So the prediction that experience hurts depends on the cue, and which cue pilots use is an empirical question that the package deliberately leaves open. The theorems cover the two ends. Two cases in between are worth your attention. If the cue discounts the past without excluding it, $0<\mu<1$, the effect is slowed but not abolished (Exercise~\ref{ex:graded}). And if landing weights \emph{recur}, and pilots cue by weight, then each flight rehearses a row of a fixed table, and experience should help. That last case has been simulated (\code{analysis/cue\_table.py}) but not proved, and it is discussed at length in the paper.
+
+\section{The speed task}
+
+This file is short and has no probability in it. Its job is to say what the pilot is deciding, and to check that the two ways of deciding give the same answer.
+
+\begin{definition}[\leanref{SpeedTask}{region}]
+For a list of marks $M$ and a value $v$, let $\mathrm{region}(M,v)$ be the number of marks $m\in M$ with $v<m$.
+\end{definition}
+
+As the airplane slows past each mark, the count goes up by one, and so it says how many changes to the wing are due. With Hutchins's card, $M=(227,177,152,128)$, nothing is due at 245 knots, and two changes are due at 170 (\leanref{SpeedTask}{card122_calls}). The \emph{call by numbers} uses remembered speeds and an airspeed read from the scale. The \emph{call by position} uses the places of the bugs and the needle. A dial is a function $\mathit{pos}$ from speeds to places.
+
+\begin{theorem}[\leanref{SpeedTask}{routes_agree}]
+If $\mathit{pos}$ is strictly increasing, then for every card $M$ and airspeed $a$,
+\[
+\mathrm{region}(\mathit{pos}(M),\mathit{pos}(a))=\mathrm{region}(M,a).
+\]
+\end{theorem}
+\begin{proof}
+It is enough that $\mathit{pos}(a)<\mathit{pos}(m)$ exactly when $a<m$. One direction is the hypothesis. For the other, suppose $a\not<m$. Then either $m<a$, so $\mathit{pos}(m)<\mathit{pos}(a)$, or $a=m$ and the positions are equal. In neither case is $\mathit{pos}(a)<\mathit{pos}(m)$.
+\end{proof}
+
+This one is short enough to show whole. It's a good first proof to read in Lean, because it follows the hand proof step for step.
+
+\snipfull{SpeedTask}{routes_agree}
+
+\noindent The \lean{have key} block is our ``it is enough that''. \lean{by_cases} asks whether $a<m$, \lean{rcases} splits the remaining case in two, and \lean{omega} finishes each. The last four lines push \lean{pos} through the count.
+
+The theorem needs only that the dial preserves order, so it is free to be nonlinear, as real ones are. Conversely, recalling a number wrongly does matter:
+
+\begin{proposition}[\leanref{SpeedTask}{misrecall_wrong_call}]
+If one speed $m$ on the card is replaced by $m'\neq m$, there is an airspeed at which the call by numbers is wrong.
+\end{proposition}
+\begin{proof}
+Take $v=\min(m,m')$. The smaller of the two is not above $v$ and the larger is, so exactly one of them is counted, and all the other marks count equally in both.
+\end{proof}
+
+Last, there is the ``salmon bug'', whose base happens to be about ten knots wide. Hutchins noticed pilots using it as a ruler: if the needle touches the bug, the speed is within five knots of the target. Where the scale is even, at $k>0$ units of position per knot, this is the statement that $|kv-kv_0|\le5k$ if and only if $|v-v_0|\le5$ (\leanref{SpeedTask}{salmon_bug}). There's no depth in that. What it makes plain is that no arithmetic on speeds is being done by anybody.
+
+\section{Cross-checks}
+\label{sec:cross}
+
+We now leave psychology entirely. Nothing in this section knows what a memory is. Errors are simply given, with their probabilities, and the question is which of them a comparison can reveal.
+
+\subsection{Copies and paths}
+
+\begin{definition}[\leanref{CrossCheck}{Copy}, \leanref{CrossCheck}{slip}]
+A \emph{copy} on $V$ is a function $\kappa$ from $V$ to distributions over $V$: given the true value, what gets set. Its \emph{slip} at $c$ is $\kappa^{\times}(c)=\Prob_{\kappa(c)}(a\neq c)$.
+\end{definition}
+
+There are two ways for a pair of dials to be set from a card showing $c$. Write $\kappa_1$ for the PNF reading the card, $\kappa_2$ for the PF reading the card, and $\eta$ for the PF hearing the PNF.
+
+\begin{center}
+\begin{tikzpicture}[font=\small,>={Stealth[length=2mm]},n/.style={draw,rounded corners=2pt,inner sep=4pt}]
+\node[n] (c) at (0,0) {card $c$};
+\node[n] (a) at (3,0.8) {PNF's dial $a$};
+\node[n] (b) at (3,-0.8) {PF's dial $b$};
+\draw[->] (c)--node[above,sloped]{$\kappa_1$}(a); \draw[->] (c)--node[below,sloped]{$\kappa_2$}(b);
+\node at (1.6,-1.8) {\leanref{CrossCheck}{fromCard}};
+\node[n] (c2) at (7,0) {card $c$};
+\node[n] (a2) at (9.8,0) {PNF's dial $a$};
+\node[n] (b2) at (13,0) {PF's dial $b$};
+\draw[->] (c2)--node[above]{$\kappa_1$}(a2); \draw[->] (a2)--node[above]{$\eta$}(b2);
+\node at (10,-1.8) {\leanref{CrossCheck}{fromSpeech}};
+\end{tikzpicture}
+\end{center}
+
+\snip{CrossCheck}{fromCard}
+\snip{CrossCheck}{fromSpeech}
+
+The two definitions differ in a single letter. In the first, the second copy is made from \lean{c}; in the second, from \lean{a}. Everything else in this section is a consequence of that letter.
+
+The bug-to-bug check passes if $a=b$. The dangerous event, $X_c$, is that it passes and yet the value is wrong: $a=b\neq c$ (\leanref{CrossCheck}{agreeOnWrong}).
+
+\begin{theorem}[Separate copies multiply; \leanref{CrossCheck}{agreeing_error_le}]\label{thm:sq}
+If both dials are set from the card, $\Prob(X_c)\le \kappa_1^{\times}(c)\,\kappa_2^{\times}(c)$.
+\end{theorem}
+\begin{proof}
+If $a=b\ne c$ then $a\ne c$ and $b\neq c$. So, by Lemma~\ref{lem:mono}, $\Prob(X_c)\le\Prob(a\neq c\text{ and }b\neq c)$. Given $c$, the two are drawn independently, so the latter is the product (\leanref{CrossCheck}{prob_fromCard}).
+\end{proof}
+
+We threw something away in the first step, since two wrong values need not agree. If a slip is equally likely to land on any of $q$ wrong values, the exact answer is $\varepsilon^2/q$.
+
+\begin{theorem}[Speech couples; \leanref{CrossCheck}{spoken_route_couples}]\label{thm:spoken}
+If the PF sets the dial from what is heard, and whatever is said is heard correctly with probability at least $q$, then $\Prob(X_c)\ge\kappa_1^{\times}(c)\,q$.
+\end{theorem}
+\begin{proof}
+Apply Lemma~\ref{lem:ge} with $G$ the event $a\ne c$. Given any such $a$, the event $X_c$ is just $b=a$, which is correct hearing.
+\end{proof}
+
+\snipfull{CrossCheck}{spoken_route_couples}
+
+\noindent The \lean{apply} line is Lemma~\ref{lem:ge}, with its side conditions (nothing is negative) settled on the spot. What remains is the one sentence of the hand proof that has any content, that for a wrong $a$, ``agree on wrong'' \emph{is} ``heard correctly''.
+
+\begin{corollary}[\leanref{CrossCheck}{posted_beats_spoken}]
+If the PNF slips at all, and the PF misreads the card with probability less than $q$, then the posted card leaves a smaller chance of undetected error than the spoken route does.
+\end{corollary}
+\begin{proof}
+$\kappa_1^\times\kappa_2^\times<\kappa_1^\times q$.
+\end{proof}
+
+Better hearing makes the spoken route \emph{worse}, in this one respect: the bound in Theorem~\ref{thm:spoken} grows with $q$. A second pilot who mishears is at least likely to disagree. For the same reason, reading a value back is no protection against its having been misread in the first place. If hearing is perfect, the readback always matches (\leanref{CrossCheck}{readback_blind}).
+
+\subsection{One step upstream}
+
+Now the card itself is chosen, and perhaps wrongly. Let $\sigma$ be a distribution over cards, let $\mathit{sp}(c)$ be the speeds on card $c$, and let $w$ be the right card. The \emph{approach} draws $c$ from $\sigma$ and sets both dials from $\mathit{sp}(c)$ (\leanref{CrossCheck}{approach}). Let $\alpha=\Prob_\sigma(\mathit{sp}(c)\ne\mathit{sp}(w))$ be the chance of a card with the wrong speeds. The \emph{bug checks} ask whether the dials agree with each other and with the card (\leanref{CrossCheck}{bugChecks}).
+
+\begin{theorem}[\leanref{CrossCheck}{shared_source_blind}]\label{thm:blind}
+If both pilots copy faithfully, the bug checks pass with probability $1$, while the dials are wrong with probability $\alpha$.
+\end{theorem}
+\begin{proof}
+With faithful copying the outcome is $(c,\mathit{sp}(c),\mathit{sp}(c))$. All three comparisons are of a thing with itself.
+\end{proof}
+
+\begin{theorem}[The floor; \leanref{CrossCheck}{crosscheck_floor}]\label{thm:floor}
+If the pilots copy any value faithfully with probabilities at least $q_1$ and $q_2\ge0$, then the dials are wrong \emph{and} pass all the bug checks with probability at least $\alpha\,q_1q_2$.
+\end{theorem}
+\begin{proof}
+Use Lemma~\ref{lem:ge} again, with $G$ the event that the card's speeds are wrong. Given such a card, both pilots copy it faithfully with probability at least $q_1q_2$, and then the dials are wrong and every check passes.
+\end{proof}
+
+It is worth pausing on the direction in which this moves. As the pilots get better, $q_1,q_2\to1$, and the floor \emph{rises} to $\alpha$. Careless pilots would sometimes expose a wrong card by accident, when one of them failed to copy it.
+
+\begin{theorem}[\leanref{CrossCheck}{upstream_check}]\label{thm:up}
+Suppose that each pilot slips with probability at most $\varepsilon$ on any value, and that the weight printed on the card is also compared with a correct indication of $w$. Then the probability that the dials are wrong, agree with each other, and pass the weight check is at most $\varepsilon^2$, whatever $\sigma$ is.
+\end{theorem}
+\begin{proof}
+By Lemma~\ref{lem:le} it is enough to bound the probability by $\varepsilon^2$ for each card $c$ separately. If $c\neq w$, the weight check fails, and the probability is $0$. If $c=w$, this is Theorem~\ref{thm:sq}.
+\end{proof}
+
+The pilots no longer need to be good at choosing cards. But the trust hasn't vanished. It has moved to the indicator, and if the card was chosen to match a \emph{wrong} indication, everything passes again (\leanref{CrossCheck}{indicator_blind}). There's always an upstream.
+
+\begin{example}
+Let there be four possible cards, with a slip landing on each of the other three alike. The wrong card is chosen one time in a hundred, and each pilot slips one time in ten (\leanref{CrossCheck}{crosscheck_values}). Compare the bugs only with each other. There are two ways to be wrong without knowing it:
+\begin{align*}
+\text{right card, matching slips:}\quad & \tfrac{99}{100}\cdot 3\cdot\big(\tfrac1{30}\big)^2=\tfrac{33}{10000}=.0033,\\
+\text{wrong card, agreement on a wrong value:}\quad & \tfrac1{100}\Big(\big(\tfrac9{10}\big)^2+2\cdot\big(\tfrac1{30}\big)^2\Big)=\tfrac{731}{90000}\approx.0081.
+\end{align*}
+The total is $\frac{257}{22500}\approx.0114$. Although cards are ten times more reliable than pilots, most of the undetected error comes from the card. Add the weight check, and the second line disappears.
+\end{example}
+
+\section{Slips}
+
+The previous section took the slips as given. This short file is a first step toward deriving one kind of slip from the memory of Section~\ref{sec:memory}. A pilot setting four bugs can read all four speeds and then set them, or read one and set it, then the next, and so on.
+
+The set-up is as follows. Each of the four items is a two-bit label saying which bug, followed by eight bits of speed. The cue is the label, and the mismatch factor is $\mu=\frac14$ per bit, with $\theta=\frac1{10}$. Reading takes one step, and so does setting.
+
+\begin{example}[\leanref{Slips}{interleaving_safer}]
+The chance that each bug is set right, and that all of them are:
+\begin{center}
+\begin{tabular}{lccccc}
+\toprule
+ & bug 1 & bug 2 & bug 3 & bug 4 & all four\\
+\midrule
+hold all & .403 & .458 & .513 & .555 & .052\\
+one at a time & .909 & .845 & .854 & .805 & .528\\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{example}
+
+When all four are held, the $i$-th is studied at step $i$ and set at step $4+i$. So each is four steps old when its turn comes, and has weight $\frac14$ instead of $1$. That is the cost of delay. And there are always three rivals in memory, where the pilot who goes one at a time faces none at first, and then one, two and three. That is the cost of competition.
+
+This theorem is of a different kind from the others. There is no ``for all'' in it. Its proof is \lean{decide +kernel}: Lean computes both numbers and compares them. The prototype finds the same ordering at all 330 settings of $\mu$ and $\theta$ that it tries, which suggests a general theorem, but nobody has proved one.
+
+\section{Coupling}
+\label{sec:coupling}
+
+We have all the pieces for the last result, and it needs almost no new work. A pilot hears a value $y$. In the model, to hear a value is to use it, exactly as when seeing it on the card. So Theorem~\ref{thm:seeing} applies, and all that remains is to change the names of the variables.
+
+\begin{theorem}[\leanref{Coupling}{telling_couples}]
+Let \emph{told} and \emph{right} be two different items, each with a positive chance of recall, under the conditions of Theorem~\ref{thm:seeing}. After hearing \emph{told}, a pilot is strictly more likely to recall \emph{told}, and strictly less likely to recall \emph{right}.
+\end{theorem}
+
+\snipfull{Coupling}{telling_couples}
+
+\noindent The proof is one line, a pair of earlier theorems. It is fair to ask whether a relabeling deserves to be called a theorem. What it's worth lies in what is \emph{missing} from the hypotheses. Nothing says that \emph{told} is true, or that it is false. Seeing the right value on the card, and hearing a wrong one from a colleague, are the same event as far as this memory is concerned, and so the repair of Section~\ref{sec:seeing} and the contamination here are a single fact.
+
+Compare this with Theorem~\ref{thm:spoken}. There, the two pilots were coupled because one \emph{dial} was set from the other. Here they are coupled even if the second pilot tries to check independently, from memory, because the memory has already been told.
+
+\begin{example}[\leanref{Coupling}{telling_values}]
+With $\theta=\frac1{10}$, a pilot met the wrong value at time 0 and the right one at time 1. It is now time 2. The weights are $\frac12$ and $1$, so the wrong one is recalled with probability $\frac5{16}$ and the right one with $\frac58$. The pilot then hears the wrong one twice. Its weight is multiplied by $\rho=1+2/\frac12=5$, and becomes $\frac52$. Now it is recalled with probability $\frac{25}{36}$, and the right one with $\frac5{18}$. The odds have gone from $2:1$ in favor of the truth to $5:2$ against.
+\end{example}
+
+Theorem~\ref{thm:seeing} requires that the item was already in memory. For one that wasn't:
+
+\begin{proposition}[\leanref{Coupling}{telling_plants}]
+Let $\mu,\theta>0$, and let no chunk hold \emph{told}, the chunks' items being distinct. Then the chance of recalling it is $0$ before it is studied, and positive after, for every cue.
+\end{proposition}
+\begin{proof}
+Before, its weight is an empty sum. After, it has one use, of age $1$, so its weight is $\mu^m>0$, and the total is positive.
+\end{proof}
+
+\section{An audit: what is assumed, and what it is for}
+\label{sec:audit}
+
+A proof assistant guarantees that the conclusions follow from the hypotheses. It has no opinion about whether the hypotheses are any good, or whether they are needed. So we should look at each one and ask what would happen without it.
+
+\begin{description}[style=nextline,leftmargin=1.5em]
+\item[$\theta>0$: you can always draw a blank.] This is essential. If $\theta=0$, then a pilot whose only memory is $v$ recalls it with probability $1$ forever, and Theorem~\ref{thm:main} fails. With rivals in memory, its chance would settle down to its share of all the uses (each discounted for mismatch), and not to zero. In this theory, delay alone erases nothing unless there is a blank to lose to.
+\item[$\mu\le1$: a mismatch doesn't help.] This is natural, but it is a convenience in Theorem~\ref{thm:rate}. With $\mu>1$ the constant would pick up a factor of $\mu^{m}$, and memory would still fade.
+\item[No use in the future.] This is housekeeping. Every state reached by studying satisfies it (\leanref{Delay}{past_study}).
+\item[No rehearsal during the delay.] This is essential, and doubtful. Hutchins says that opportunities to rehearse abound (p.~281). It isn't written as a hypothesis in the Lean, because it is in the \emph{definition} of waiting: \leanref{Media}{idle} moves the clock and nothing else. Keep an eye on assumptions that live in definitions. They don't show up in the statement of the theorem.
+\item[The numbers differ on every flight, and the cue doesn't distinguish flights.] Both are essential for Theorem~\ref{thm:number}, and the second is an open empirical question. Theorem~\ref{thm:sep} shows what happens without it.
+\item[Pilots slip independently, given the card.] This is essential for Theorem~\ref{thm:sq}. It, too, is in a definition, in the way \lean{fromCard} is built. If a smudge on the card makes both pilots read a 2 as a 7, the bound is simply false.
+\item[Checks are performed, and performed correctly.] This is hidden as well. In the model a check is a computation, and it can't be skipped. In real cockpits it can.
+\item[Decay is exactly $1$.] This is built into the memory. The argument for Theorem~\ref{thm:rate} looks as if it would go through for any $\delta>0$, with $d$ replaced by $d^{\delta}$. For Theorem~\ref{thm:number}, $H_n$ would be replaced by $\sum_{i\le n} i^{-\delta}$, which is unbounded only if $\delta\le1$. With ACT-R's usual $\delta=\frac12$ it grows like $2\sqrt n$, so the effect of experience would be much \emph{faster} than it is here. None of this has been proved in Lean. It would need real powers, and so Mathlib.
+\end{description}
+
+\paragraph{Four kinds of theorem.} It also helps to keep in mind that the statements called \lean{theorem} in the source aren't all the same sort of thing. Some are \emph{stipulations} in disguise (\lean{device_endures}, \lean{speech_fades}). Some are \emph{general results} about every memory, crew or card (\lean{device_beats_pilots}, \lean{experience_diverges}, \lean{crosscheck_floor}). Some are \emph{computed instances}, whose names mostly end in \lean{_values}, together with \lean{card122_calls} and \lean{interleaving_safer}, which show that hypotheses can be met, or what a bound is worth. And the rest, about half of them, are \emph{plumbing}. Lean doesn't distinguish them. A reader has to.
+
+\section{Exercises}
+
+None of these is proved in the package.
+
+\begin{exercise}
+A single pilot studied $v$ once, at time 0, and nothing else; it is now time 1. Show that after a delay $d$ the chance of recall is exactly $1/(1+\theta(d+1))$, and find the smallest $d$ at which a device read correctly with probability $r$ does strictly better. Check your formula against pilot~2 in Section~\ref{sec:delay}.
+\end{exercise}
+
+\begin{exercise}
+In the proof of Theorem~\ref{thm:crew}, the pilots' shares of $r$ are $r/2, r/4, r/8,\dots$. Show that for $k$ activation memories with constants $C_i$ and blanks $\theta_i$, any $d>\frac1r\sum_i C_i/\theta_i$ suffices. How does the sufficient delay grow with the size of a crew of identical pilots?
+\end{exercise}
+
+\begin{exercise}\label{ex:graded}
+Let the cue match today's item, and mismatch each earlier one on exactly $m$ features, with $0<\mu<1$. Show that on flight $n$ today's item is recalled with probability
+\[
+\frac{1}{\theta+1+\mu^m(H_n-1)},
+\]
+and conclude that it still goes to zero. So $\mu=0$ in Theorem~\ref{thm:sep} can't be relaxed to ``$\mu$ small''. Roughly how many flights does it take to halve the first-flight probability if $\mu^m=\frac1{10}$ and $\theta=\frac12$? (More than anybody has flown.)
+\end{exercise}
+
+\begin{exercise}
+Suppose that a third pilot also sets a dial from the posted card. Bound the chance that all three agree on a wrong value. Now suppose the third sets it from what the second one says. What does the third dial buy you?
+\end{exercise}
+
+\begin{exercise}
+Suppose that with probability $\beta$ the weight check is skipped. State and prove the right replacement for Theorem~\ref{thm:up}. (A good answer contains $\alpha\beta$.)
+\end{exercise}
+
+\begin{exercise}[In Lean]
+Define a medium that endures for $T$ steps and then loses its value, such as a message on a screen that times out. Which of the two laws does it satisfy? Where does it stand against a crew?
+\end{exercise}
+
+\begin{exercise}[Open]
+Prove that setting bugs one at a time is at least as good as holding all of them, for every card, every $0\le\mu\le1$ and every $\theta>0$, or find a counterexample.
+\end{exercise}
+
+\newpage
+\appendix
+\section{Every declaration}
+
+Generated from the source: the line number, the name, and the start of the docstring. A dash means that there isn't one, which nearly always means plumbing.
+
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\input{snips/index.tex}}
+
+\end{document}
