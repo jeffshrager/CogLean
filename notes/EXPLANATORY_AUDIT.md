@@ -81,6 +81,12 @@ Where the result names its own theory as "derived", the question to ask is the m
 | `merge_keeps_unmentioned` | view application's merge | library fact | Composition of views; commutation is open in general. |
 | `DeviceLearning.Diff.no_split_session`, `split_session` | the microwave, EPAM's net, one setting | setting | Witnesses: without splitting, never both and oscillation; with conflict-driven splitting, both and no oscillation. |
 | `DeviceLearning.epam_two_cues`, `act_two_cues`, `epam_label_only`, `act_label_only` | the microwave, the two memories, one setting | setting | Witnesses: EPAM perseverates for certain with one cue, ACT-R escapes with probability about .90. |
+| `Cockpit.recall_fades`, `device_beats_pilots` | postulates: activation memory with a positive failure weight, an enduring device; conditions: no rehearsal, independent recall | derived | That a device endures is definitional. That every crew's memory fades, for any history and size, is not. Asymptotic: nothing is said about 25 minutes. |
+| `Cockpit.experience_diverges` | the same memory; conditions: the numbers differ on every flight, the cue matches them all, the meanings never change | derived, prediction | Proactive interference against accumulated practice, from one mechanism. The condition on the cue carries the result (`separated_recall`). |
+| `Cockpit.routes_agree`, `salmon_bug` | an increasing dial | close | Order is preserved, so positions can stand in for numbers. |
+| `Cockpit.agreeing_error_le`, `spoken_route_couples`, `shared_source_blind`, `crosscheck_floor`, `upstream_check` | postulates: the paths of information; condition: independent slips given the source | derived | Probability on the structure of the paths, not psychology. Slip rates are premises here. |
+| `Cockpit.telling_couples` | activation memory | derived | Repair and contagion are the same theorem, since nothing asks whether the value told is true. |
+| `Cockpit.interleaving_safer` | activation memory, the Fig. 1 card, one setting | instance | Same order at all 330 settings of the prototype; no general theorem. |
 
 ## Empirical premises still awaiting explanation
 

@@ -1,0 +1,9 @@
+name = "cockpit"
+defaultTargets = ["Cockpit"]
+
+[[lean_lib]]
+name = "Cockpit"
+
+[[require]]
+name = "coglib"
+path = "../CogLib"

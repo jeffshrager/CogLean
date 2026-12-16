@@ -12,7 +12,7 @@ The repository is at the path you are given (call it `ROOT`).
   phenomena and laws, and general theorems.
 - Every other top-level package (`EPAM/`, `StrategyChoice/`, `MultiDigit/`, `CogMatrix/`,
   `Experiments/`, `Concepts/`, `SemanticMemory/`, `ViewApplication/`, `DeviceLearning/`,
-  `Sims/`, `ACTR/`) builds on CogLib. Each is a theory, an application, or a tool.
+  `Cockpit/`, `Sims/`, `ACTR/`) builds on CogLib. Each is a theory, an application, or a tool.
 - `ROOT/README.md` and each package's `README.md` describe them.
 
 ## The standard

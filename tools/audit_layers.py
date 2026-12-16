@@ -18,7 +18,7 @@ SEP = "\x1f"
 
 # directory -> import root (the lean_lib name); order is roughly bottom-up
 PACKAGES = ["CogLib", "EPAM", "StrategyChoice", "CogMatrix", "MultiDigit", "Experiments",
-            "Concepts", "SemanticMemory", "ViewApplication", "DeviceLearning", "Sims", "ACTR"]
+            "Concepts", "SemanticMemory", "ViewApplication", "DeviceLearning", "Cockpit", "Sims", "ACTR"]
 
 
 def lake_info(root, d):

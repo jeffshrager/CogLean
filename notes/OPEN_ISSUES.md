@@ -122,3 +122,11 @@
     - Statistical versions: when noisy data "look like" a power law (fit better than an exponential), as opposed to the mathematical predicates here.
 
 28. **Shrager, Hogg & Huberman (1988), graph dynamics of the power law and the fan effect** (2026-11-10). Analysis only, in `notes/20261110_SHH88_graph_dynamics.md`: the paper decomposed into CogLean's categories; a two-tier treatment (executable bit game; the 1-D biased-walk theory) with the idealization between them stated as a postulate; a fan-effect predicate (a curve that worsens) beside the power-law predicates of #27, giving a practice matrix against ACT-R's base level; the likely result that the drift-regime prediction s ≈ ln n / ln μ is logarithmic in trials, approximately a power law only over Figure 1's decade (as `spaced_looks_like_powerLaw` / `spaced_not_powerLaw`). Not started.
+
+29. **Cockpit** (`Cockpit/`, 2026-12-15). First version done: delay, experience, the speed task, cross-checks, telling. Open:
+    - **The cue (C3).** Do pilots cue today's speeds by flight or by weight? `number_recall` depends on it. A version with a finite table of weights, where values recur, is the realistic middle case.
+    - **Interleaving** (`interleaving_safer`) in general, not only on the Fig. 1 card.
+    - **Slips from memory in the cross-checks.** Join `Slips` to `CrossCheck`, so that the slip rate is derived instead of assumed.
+    - **Altitude clearances** (Hutchins & Klausen; Palmer, Hutchins et al. 1993): readback, and expectations that repair or distort what is heard.
+    - **Communication in networks** (*Cognition in the Wild*, ch. 5): needs constraint networks in CogLib.
+    - **Promotion.** `Medium`, `Endures`, `FadesFrom`, the crew bound and the general probability lemmas (`prob_mono`, `prob_bind_ge`, `prob_bind_le`) are task-free. Move them to CogLib when a second package needs them.

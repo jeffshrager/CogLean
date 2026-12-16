@@ -568,6 +568,44 @@ How to read it:
 | `DeviceLearning.epam_two_cues` | instance | — | EPAM, two cues: a garden path half the time, always solved. If the learner consults the label first (probability 1/2), it adopts SET-A-TIME, fails again, consults the display, and adopts DURATI... |
 | `DeviceLearning.net_facts` | instance | — | EPAM's net confuses TIME COOK with a VCR's SET TIME. It tests only the countdown, so both key labels call up SET TIME, and the cooking display calls up the kitchen timer. |
 
+## Cockpit: distributed memory for speeds, and cross-checks
+
+69 theorems: 63 general, 6 instances; 29 headline; 0 about laws; 0 conditional on laws.
+
+**Headline theorems**
+
+| Theorem | Scope | Given | Statement |
+|---|---|---|---|
+| `Cog.Cockpit.telling_couples` | general | — | Telling couples the checker to the teller. Let `right` and `told` both be in a pilot's memory, with some chance of recall. |
+| `Cog.Cockpit.telling_plants` | general | — | A value never met before can be "remembered" once told. Before, memory can't return it at all, so a check against memory can't confirm it; after, it can. |
+| `Cog.Cockpit.telling_values` | instance | — | An instance. The right speed and a wrong one were each met once, the right one later. |
+| `Cog.Cockpit.agreeing_error_le` | general | — | Separate copies multiply. If both pilots set their bugs from the posted card, the chance that both are wrong and agree, so that comparing the dials reveals nothing, is at most the product of th... |
+| `Cog.Cockpit.crosscheck_floor` | general | — | The floor under cross-checking. If the wrong card is chosen with chance `α`, and each pilot copies faithfully with chances at least `q₁` and `q₂`, then the dials are wrong *and pass every check... |
+| `Cog.Cockpit.crosscheck_values` | instance | — | Numbers for the bounds. The wrong card one time in a hundred, slips one time in ten. |
+| `Cog.Cockpit.indicator_blind` | general | — | …and is blind in turn to what is upstream of it. If the indicator itself is wrong, and the card is chosen to match it, every check passes and the dials are wrong. |
+| `Cog.Cockpit.posted_beats_spoken` | general | — | Posting the card beats reading it aloud. With the same reader, who sometimes slips, undetected agreement on a wrong value is less likely when the second pilot also works from the card, provided... |
+| `Cog.Cockpit.readback_blind` | general | — | Readback checks the hearing, not the reading. If speech is heard correctly, the value read back always matches the value said, whatever the card says. |
+| `Cog.Cockpit.shared_source_blind` | general | — | A shared source is invisible to checks downstream of it. Whatever card was chosen, if both pilots copy it faithfully, the bug-to-bug and bug-to-card checks pass for certain, and the dials are w... |
+| `Cog.Cockpit.spoken_route_couples` | general | — | The spoken route couples the pilots. If the pilot flying sets the bugs from what they hear, heard correctly with chance at least `q`, then the two dials agree on a wrong value with chance at le... |
+| `Cog.Cockpit.upstream_check` | general | — | A check against something upstream removes the floor. If the card's weight is compared with a correct indicator, and the dials with each other, then a wrong setting passes both with chance at m... |
+| `Cog.Cockpit.crew_fades` | general | — | More heads don't help. If every member's memory fades, so does the chance that any of them has the value, however many they are. |
+| `Cog.Cockpit.device_beats_pilots` | general | — | Why the cockpit's memory must be outside the pilots. Take any crew, of any size and with any experience, and any device that holds the value and is read correctly with any positive probability. |
+| `Cog.Cockpit.enduring_beats_crew` | general | — | Any enduring medium eventually beats any crew of fading memories. If a medium endures, and its value can be read with any positive chance at all, then there is a delay beyond which reading it i... |
+| `Cog.Cockpit.recall_fades` | general | — | Unrehearsed memory fades, from any history: for any level of reliability there is a delay beyond which recall is below it. |
+| `Cog.Cockpit.recall_le` | general | — | Recall after a delay is at most `C / (θ d)`, whatever else is in memory and whatever the probe. |
+| `Cog.Cockpit.seeing_lowers_others` | general | — | …at the expense of everything else. The same event makes every other value in memory less likely to be recalled. |
+| `Cog.Cockpit.seeing_raises` | general | — | Seeing a value restores it. A value in memory that has just been seen (on the card, on a bug, or heard) is more likely to be recalled than before, for any cue that had any chance of recalling it. |
+| `Cog.Cockpit.twoPilots_values` | instance | — | The bound is met early in an ordinary case. A device misread one time in ten is already more reliable than both pilots together after a delay of 10, though not at once. |
+| `Cog.Cockpit.experience_diverges` | general | — | Experience pulls the two tasks apart. For any margin `r`, a pilot with enough flights recalls today's number with chance below `r`, and the meaning of a bug with chance above `1 - r`. |
+| `Cog.Cockpit.experience_monotone` | general | — | Each flight makes today's number harder to recall, and a bug's meaning easier. Same postulate and conditions as `number_recall` and `meaning_recall`, with a positive failure weight. |
+| `Cog.Cockpit.meaning_recall` | general | — | Recalling a bug's meaning, on the `n+1`-st flight: `H (n+1) / (θ + H (n+1))`. Postulate: activation memory. |
+| `Cog.Cockpit.number_recall` | general | — | Recalling today's number, on the `n+1`-st flight: `1 / (θ + H (n+1))`. Postulate: activation memory. |
+| `Cog.Cockpit.separated_recall` | general | — | The condition on the cue is needed. If today's number is the only one the cue matches, and mismatches are excluded outright (`μ = 0`), recall after any number of flights is what it was on the f... |
+| `Cog.Cockpit.interleaving_safer` | instance | — | Interleaving reading and setting is safer on the MD-80 card: all four bugs are set right about half the time, against one time in twenty when all four speeds are held at once. |
+| `Cog.Cockpit.misrecall_wrong_call` | general | — | A misremembered number gives a wrong call at some airspeed. |
+| `Cog.Cockpit.routes_agree` | general | — | The two routes agree. With the bugs set at the card's speeds, seeing which region the needle is in gives the call that recalling the speeds and comparing numbers would give, at every airspeed a... |
+| `Cog.Cockpit.salmon_bug` | general | — | The salmon bug as a yardstick. Near the approach speed the scale is even: `k` units of position per knot. |
+
 ## ACT-R over the reals (Mathlib): the power-law bridge and base-level decay
 
 14 theorems: 14 general, 0 instances; 9 headline; 0 about laws; 0 conditional on laws.
@@ -600,5 +638,6 @@ How to read it:
 | Semantic memory: hierarchical networks and feature comparison | 13 | 6 | 7 | 6 | 0 | 7 |
 | View application and view selection | 14 | 5 | 9 | 0 | 0 | 8 |
 | Device learning: retrieved views and theory revision (microwave) | 18 | 2 | 16 | 1 | 0 | 15 |
+| Cockpit: distributed memory for speeds, and cross-checks | 69 | 63 | 6 | 0 | 0 | 29 |
 | ACT-R over the reals (Mathlib): the power-law bridge and base-level decay | 14 | 14 | 0 | 0 | 0 | 9 |
-| **All** | 772 | 626 | 146 | 112 | 49 | 326 |
+| **All** | 841 | 689 | 152 | 112 | 49 | 355 |

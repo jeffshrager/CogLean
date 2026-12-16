@@ -30,7 +30,7 @@ open Lean Meta
 
 def audRoots : List Name :=
   [`CogLib, `Epam, `StrategyChoice, `MultiDigit, `CogMatrix, `Experiments, `Concepts,
-   `SemanticMemory, `ViewApplication, `DeviceLearning, `Sims, `ACTR]
+   `SemanticMemory, `ViewApplication, `DeviceLearning, `Cockpit, `Sims, `ACTR]
 
 def audSkip (n : Name) : Bool :=
   n.isInternal || n.isInternalDetail ||

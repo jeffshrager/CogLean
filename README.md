@@ -113,6 +113,8 @@ A *phenomenon* is stated once, independently of any theory, as a property a lear
 
 **Device learning** (`DeviceLearning/`): learning a microwave without instructions. A failed prediction is an impasse on CogLib's decision cycle, and the repair retrieves a view through any memory (`Retriever`) and applies it. EPAM's determinate memory makes a learner who consults only the key's label perseverate, for every determinate memory, while ACT-R's graded retrieval escapes; the confusion-error pattern stated for arithmetic holds here for a different mechanism ([`DeviceLearning/README.md`](DeviceLearning/README.md)).
 
+**Cockpit** (`Cockpit/`): why the memory for landing speeds is outside the pilots, after Hutchins (1995). Unrehearsed activation memory fades, however many pilots share the task, so any enduring device eventually beats any crew. Experience harms recall of numbers that change on every flight and helps the reading of speed bugs, whose meaning never changes (a prediction). Cross-checks catch what went wrong after two copies' paths parted, and nothing from before.
+
 **Problem solving** (CogLib `Process/ProblemSolving`, `MultiDigit/Solver.lean`): problem spaces under means-ends analysis (GPS) and a decision cycle with impasses and repairs (repair theory; Soar). Multi-digit addition's column backup becomes problem solving, proved to answer exactly as before (`bridge`); deleting the carry rule yields impasses whose repairs are the classic addition bugs, one bug per repair; and GPS works units-first though its goal names no order.
 
 **Simulations** (`Sims/`): the library's definitions run as simulations, with seeded sampling checked against the exact distributions. The first is Siegler & Shrager's learning simulation, compared with the chapter's Fig. 9.8 ([`notes/SC_simulation_RESULTS.md`](notes/SC_simulation_RESULTS.md)). Nothing in the library depends on `Sims/`.
@@ -189,6 +191,7 @@ cd Concepts && lake build          # builds CogLib, then conceptual combination
 cd SemanticMemory && lake build    # builds CogLib, then semantic memory
 cd ViewApplication && lake build   # builds CogLib and Concepts, then view application
 cd DeviceLearning && lake build    # builds CogLib, then device learning
+cd Cockpit && lake build           # builds CogLib, then the cockpit
 cd Sims && lake build && lake exe sc-learning   # simulations
 ```
 
