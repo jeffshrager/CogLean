@@ -39,4 +39,6 @@ python3 Cockpit/analysis/cockpit_check.py # from the repo root: the exact-fracti
 | `Cockpit/Slips.lean` | Setting four bugs from memory |
 | `Cockpit/Coupling.lean` | What being told does to one's own check |
 
+The paper: `paper/paper.pdf` (first draft; `make` in `paper/` rebuilds it).
+
 Postulates, conditions and idealizations: `notes/Cockpit_POSTULATES.md`. Hutchins's claims and their status: `notes/Cockpit_CLAIMS.md`.

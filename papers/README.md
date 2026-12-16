@@ -1,6 +1,6 @@
 # Papers
 
-Manuscripts about CogLean, one directory each.
+Manuscripts about CogLean, one directory each. A paper about a single project goes in that project's own directory, as `<Project>/paper/` (from 2026-12-15; so far `Cockpit/paper/`). Papers about CogLib or CogLean in general stay here, as do the earlier project papers until they are moved.
 
 - `2026-coglean-intro/`: *CogLean: Towards a Cumulative, Machine-Checked Theory of Cognition*. The introduction to CogLean: its organization; theorems as explanations, with the map from scientific notions to Lean; one small example (confident errors in naming people: EPAM, the laws, ACT-R, and a second explanation by priming); imprecise mechanisms and phenomena (learning curves: the power law unbundled, averaging, ACT-R's practice schedules); kinds of results; the status of proofs; relation to other formal work and to architectures; directions; and Chris and Robin (Appendix A). `make` builds `paper.pdf`, `talk.pdf` and `talk-notes.pdf` (with a spoken paragraph per slide).
 
@@ -10,7 +10,7 @@ Manuscripts about CogLean, one directory each.
 
 - `2026-view-application/`: *Concept Formation by View Application: A Second Domain on Shared Foundations in CogLean*. It does not introduce CogLean (see `2026-coglean-intro/`); it takes the library to concept and theory formation (view application, Shrager 1987, on a microwave), reusing CogLib's memory interface and laws, the confusion-error phenomenon and the decision cycle. Same build and files as above.
 
-- `2026-cockpit/`: *Why the Cockpit Remembers: Deriving Distributed Cognition from a Theory of Individual Memory*. First draft (2026-12-15), not yet checked by the author. Hutchins's (1995) speed bugs from CogLib's activation memory: why the memory must be outside the pilots, the experience prediction, what cross-checks can catch, telling; and how a formal theory should treat an open empirical question (the pilot's cue). `make` builds `paper.pdf`.
+- `../Cockpit/paper/`: *Why the Cockpit Remembers: Deriving Distributed Cognition from a Theory of Individual Memory*. First draft (2026-12-15), not yet checked by the author. Hutchins's (1995) speed bugs from CogLib's activation memory: why the memory must be outside the pilots, the experience prediction, what cross-checks can catch, telling; and how a formal theory should treat an open empirical question (the pilot's cue). `make` builds `paper.pdf`.
 
 - `2026-perspective/`: *CogLean: Towards a Shared, Machine-Checked Library of Cognitive Theory*. A perspective (about 2,700 words) (in the style of *Science*) by Shrager, Laird, Bates and Pirolli: Logic Theorist and the loop it opened; CogLean at two levels, theories of phenomena on CogLib and cognitive architectures (the Common Model, Soar, ACT-R, Sigma) as executable Lean specifications, with Laird's introspection-limit and knowledge-level theorems; the Mathlib and Linux analogies and their limits. One figure. `make` builds `paper.pdf`.
 
