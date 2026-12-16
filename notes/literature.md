@@ -66,7 +66,7 @@ Ganeriwala et al. (2026), *Formal analysis of stochastic cognitive models: A tra
 
 The distinction that matters is **model verification versus theoretical deduction**, not simulation versus formal verification. PRISM verifies properties of particular formalized systems, or of parameterized families. CogLean's objects are the theories: reusable representations, mechanisms, assumptions and theorems, composed to derive further results. The approaches are complementary, not competitors. Don't claim CogLean introduces formal methods to cognitive science. Its contribution is a shared, cumulative library of cognitive theory supporting reusable proofs, cross-theory composition and deductive discovery.
 
-Used in `papers/2026_multidigit/paper.tex`, Discussion, "Model verification and theoretical deduction".
+Used in `MultiDigit/paper/paper.tex`, Discussion, "Model verification and theoretical deduction".
 
 ## Conceptual combination
 

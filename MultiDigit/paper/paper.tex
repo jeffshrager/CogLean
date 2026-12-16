@@ -7,368 +7,564 @@
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
 \usepackage{tabularx}
+\usepackage{array}
 \usepackage{enumitem}
 \usepackage{fvextra}
+\usepackage{newunicodechar}
 \usepackage{tikz}
-\usetikzlibrary{shapes.geometric,arrows.meta,positioning}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage[hidelinks]{hyperref}
 
-\newcommand{\code}[1]{\texttt{#1}}
-\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\newunicodechar{≠}{\ensuremath{\neq}}
+\newunicodechar{∧}{\ensuremath{\wedge}}
+\newunicodechar{→}{\ensuremath{\to}}
+\newunicodechar{∀}{\ensuremath{\forall}}
 
-\title{Proving Cognitive Theories in Lean:\\EPAM, Strategy Choice, and Their Combination}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\lean}[1]{\texttt{#1}}
+
+\title{Composing Cognitive Theories in CogLean:\\Multi-Digit Addition}
 \author{Jeff Shrager}
-\date{Draft, \today}
+\date{Draft, November 2026}
 
 \begin{document}
+\sloppy
 \maketitle
 
+\begin{center}
+\fbox{\parbox{0.9\linewidth}{\centering\large\textbf{Draft for Comment}\footnotemark}}
+\end{center}
+\footnotetext{This draft has \emph{not} been carefully checked by the author. It is likely to contain erroneous citations and details. Think of this as an over-starched blog post. I'm happy to receive constructive feedback at: \texttt{jshrager@gmail.com}}
+\medskip
+
 \begin{abstract}
-We state cognitive theories as postulates in the Lean theorem prover and prove their phenomena as theorems that hold for every choice of the theories' parameters. CogLean is a library of general constructs and theory-neutral phenomena. EPAM (Feigenbaum and Simon) and the distributions-of-associations model of strategy choice (Siegler and Shrager, 1984) are its first two instances.
-
-Combining the two theories in a model of 3-digit addition yields 18 predictions that neither makes alone, each proved by composing results already proved for the parts. The most distinctive is the \emph{confident error}: a retrieved, wrong answer with no more backup use than on a familiar problem. Distributions of associations alone cannot produce it.
-
-To check that the formal model says what its prose says, a fresh agent wrote a simulator from a prose specification alone, and we tested it against preregistered predictions and Lean's exact distributions. Every check whose hypothesis arose passed. The comparison also showed that five predictions are vacuous for the nets EPAM actually learns, exposed a gap in the formalization, and isolated an open choice on which the predicted learning sequence depends.
+CogLean is a library of cognitive theory in the Lean proof assistant, organized on the model of Mathlib: mechanisms are defined once, phenomena are stated independently of any mechanism, and theorems relating them are machine-checked and reusable. A companion paper introduces the library and its account of theorems as explanations. This paper asks whether independently formalized theories, composed in such a library, yield meaningful consequences that would otherwise require building and investigating a new integrated model. Two independently formalized theories, EPAM's discrimination-net recognition (Feigenbaum and Simon) and the distributions-of-associations model of strategy choice (Siegler and Shrager), are composed with a general problem solver into an executable model of three-digit addition, and their established theorems are reused to derive consequences of the composition. The results form a hierarchy. At the most general level, a theorem relates recognition, associative retrieval and backup use for any problems and answers: a problem confused with a familiar one exhibits a theory-neutral \emph{confusion-error pattern}. In the integrated model, that theorem is a deduction about the same executable trial that produces the model's answers. The pattern is also proved for \emph{every} memory that satisfies three stated laws; EPAM's memory has all three, and ACT-R's declarative memory, proved for every parameter setting, has none. Further results are compositional: whole-problem errors do not depend on the problem solver, wrong answers have two sources with different signatures, and one memory can serve both whole problems and column facts. Other results separate what follows from a mechanism regardless of representation from what requires particular representational properties. Concrete settings, with exact values relegated to an appendix, serve as witnesses that the hypotheses can be met and that model families diverge, and an independent blind simulation checks the formal model against its prose specification. The multi-digit model is a demonstration of method, not a theory of arithmetic.
 \end{abstract}
 
 \section{Introduction}
 
-What a cognitive theory predicts is usually established by running it. A simulation, with one set of parameters and stimuli, reproduces a published result. That shows the theory \emph{can} produce the result. It doesn't show which assumptions produced it, whether it survives a change of parameters, or whether a rival theory would produce it as well.
+CogLean \citep{coglean} is a library of cognitive theory in the Lean proof assistant, organized on the model of Mathlib, the community library of formalized mathematics \citep{mathlib2020,demoura2021}. The companion paper \citep{shrager2026coglean} introduces it: its organization, its vocabulary of mechanisms, phenomena, theorems and conditions, and its central claim, that CogLean's theorems are explanations, deductions of phenomena from mechanisms and stated assumptions, proved about the same definitions that run as the model. It illustrates the approach with small examples. This paper is the first extended test. It asks a question cognitive architectures have long addressed by building integrated models \citep{newell1990,anderson2007,laird2012}:
 
-There are three kinds of evidence a theory can give:
-\begin{enumerate}
-  \item \textbf{One run} of one model: the theory can produce a behavior.
-  \item \textbf{Every run} of one model, by exhaustive search or sampling: the behavior holds for that model, or how often.
-  \item \textbf{Every model satisfying the postulates}: the postulates entail the behavior, under stated conditions.
-\end{enumerate}
+\begin{quote}
+\emph{If independently developed cognitive theories are represented in a common formal library, can we derive scientifically meaningful consequences from their composition, consequences that would otherwise require building and investigating a new integrated model from scratch?}
+\end{quote}
 
-Most modelling evidence in psychology is of the first kind. This paper is about the third. We state theories as postulates in Lean~\cite{demoura2021}, a programming language that is also a proof assistant, and prove phenomena as theorems quantified over every encoding, net, strength, criterion and backup the postulates allow.
+We give a concrete, checked answer in one case. The case is three-digit addition, composed from EPAM's discrimination nets \citep{feigenbaum1959,feigenbaum1962}, Siegler and Shrager's distributions-of-associations (DOA) model of strategy choice \citep{siegler1984}, and a problem solver in the tradition of GPS and repair theory \citep{newell1972,brown1980}. Arithmetic is the demonstration, not the objective. We are not proposing a new theory of children's arithmetic. Multi-digit addition is a familiar task, complex enough to need several mechanisms, and two of the needed theories already exist.
 
-Proof brings three things a run does not:
-\begin{itemize}
-  \item \textbf{Which assumptions matter.} A proof uses some postulates and not others, and its hypotheses spell out the conditions it needs. A failed proof shows that a theory needs an assumption it never stated.
-  \item \textbf{What is robust and what is accidental.} A theorem over all parameters settles whether a result comes from the theory or from a choice made in implementing it.
-  \item \textbf{Possibility versus necessity.} Each theorem must say whether a behavior can occur, must occur, or occurs with a given probability.
-\end{itemize}
+The composition tests three things. That the mechanisms compose: the integrated model runs, with no answer supplied to it. That the \emph{theorems} compose: results proved for each component transfer to the whole, so that the integrated model's consequences are derived largely by reusing them. And that the derived explanations stay aligned with the program: the trial that is executed to produce the model's answers is the same trial the theorems reason about, through recognition, retrieval and problem solving, so a change to any mechanism re-checks every explanation that depends on it.
 
-The guarantee is relative. Lean checks that a theorem follows from the definitions. It doesn't check that the definitions capture the theory, still less that the theory is true of people. Section~\ref{sec:blind} addresses the first gap directly, with a blind simulation.
+The numerical predictions of the example are illustrative. They depend on chosen problems, learning histories, encodings, strengths, criteria and backup procedures, and a simulation could produce comparable numbers. Their roles are to show that the composition runs, that the theorems' hypotheses can be met, and that model families can diverge \citep{shrager2026coglean}. They are collected in Appendix~\ref{app:setting}.
 
-The contributions are:
-\begin{enumerate}
-  \item \textbf{A library, CogLean} (Section~\ref{sec:coglean}), in which constructs and theory-neutral phenomena are defined once and shared by theories.
-  \item \textbf{Two theories as instances} (Section~\ref{sec:theories}): EPAM's discrimination nets and the distributions-of-associations (DOA) model of strategy choice, with their phenomena proved.
-  \item \textbf{A combined theory} of 3-digit addition (Section~\ref{sec:multidigit}), whose 18 predictions are deduced, not simulated, by composing the two theories' results. One of them, the confident error, is a dissociation that DOA alone cannot produce.
-  \item \textbf{A method for checking a formalization} (Section~\ref{sec:blind}): a simulator written blind from prose, preregistered predictions, and a comparison against Lean's exact distributions. It found no disagreement where the predictions applied, and three substantive problems where they didn't.
-\end{enumerate}
-
-\section{CogLean}
+\section{Background: CogLean}
 \label{sec:coglean}
 
-CogLean is modelled on Mathlib~\cite{mathlib2020}: constructs are defined once, and every theory that uses them imports them. It has two parts:
-\begin{itemize}
-  \item \textbf{CogLib}, the general library. It imports no theory.
-  \item \textbf{One package per theory}: EPAM, StrategyChoice, and MultiDigit. MultiDigit requires the other two.
-\end{itemize}
-
-\begin{table}[h]
-\centering
-\begin{tabularx}{\linewidth}{@{}lX@{}}
-\toprule
-Layer & Contents in CogLib \\
-\midrule
-Representations & feature codes (lists of bits); finite distributions with exact rational probabilities \\
-Memory structures & discrimination nets; cues \\
-Processes & discrimination learning; association; sampled retrieval with a confidence criterion and a search length \\
-Control & noticing orders: the order in which features are scanned for a difference \\
-Phenomena & theory-neutral statements: learning to criterion, stimulus generalization, oscillation, retroactive interference, the serial position effect \\
-\bottomrule
-\end{tabularx}
-\caption{The layers of CogLib.}
-\end{table}
-
-A theory's package holds:
-\begin{itemize}
-  \item its postulates, each stated as a choice of CogLib constructs and cited to its source, with simplifications listed;
-  \item its parameters;
-  \item its experiments, computed by the Lean kernel;
-  \item its phenomena, proved.
-\end{itemize}
-
-A phenomenon is stated once, independently of any mechanism, as a property a learner may have. A theory then proves that its learners have it, or that they lack it.
-
-Shared definitions make theories comparable. For example, ``any learner whose learning does not interfere reaches criterion'' is proved once in CogLib. Discrimination nets are proved not to interfere, also in CogLib. EPAM then gets learning to criterion in one line, and so will any later theory whose learning does not interfere. Two theories explain a phenomenon in the same way when their proofs go through the same lemma.
-
-Three engineering choices keep the library light and the proofs trustworthy:
-\begin{itemize}
-  \item \textbf{Core Lean only, no Mathlib.} The whole library builds in seconds.
-  \item \textbf{Exact probabilities.} They are core rationals, so concrete distributions are computed exactly by the kernel (\code{decide +kernel}).
-  \item \textbf{Fully proved.} There is no \code{sorry}, and \code{\#print axioms} shows only Lean's standard axioms (\code{propext}, \code{Quot.sound}, \code{Classical.choice}).
-\end{itemize}
-
-\section{Two theories}
-\label{sec:theories}
-
-\subsection{EPAM: recognition by discrimination net}
-
-EPAM~\cite{feigenbaum1959,feigenbaum1962} recognizes a stimulus by sorting its code, a vector of bits, down a discrimination net. Each test examines one feature; each terminal holds an image or nothing. A stimulus confused with a stored one is learned by growing a test, at that terminal, on the first feature in the noticing order where the two differ. We formalize the propositions of P-1817, not the IPL-V program.
-
-The mechanism-level results are proved once in CogLib, for any net, code and noticing order:
-\begin{itemize}
-  \item what a stimulus is recognized as depends only on the features examined on its path;
-  \item learning makes the new stimulus recognized, and never disturbs another's recognition;
-  \item if each image is stored once, a stimulus confused with a stored image agrees with it on every feature its path examines;
-  \item every net learned from an empty one stores each image once and recognizes each as itself.
-\end{itemize}
-
-From these, EPAM's phenomena follow through CogLib's theory-neutral statements. The \textbf{necessary} ones are learning to criterion, stimulus generalization and the bowed serial position curve. The \textbf{possible} ones are oscillation and retroactive inhibition. A full serial-anticipation experiment (Fig.~4.1 of P-1817) is computed by the kernel and compared, response by response, with the published one.
-
-\subsection{Strategy choice: distributions of associations}
-
-In the distributions-of-associations model~\cite{siegler1984}, a child adding single digits has associations of varying strength between the problem and possible answers.
-\begin{enumerate}
-  \item On each trial the child sets a confidence criterion $c$ and a search length $n$.
-  \item A search draws an answer in proportion to its strength, and states it if the strength exceeds $c$, for up to $n$ searches.
-  \item If retrieval is exhausted, the child puts up fingers, which adds strength to the correct answer, and searches once more.
-  \item Failing that, the child counts the fingers, with fixed chances of skipping or double-counting.
-  \item Every stated answer is strengthened, a correct one twice as much.
-\end{enumerate}
-
-Write $R$ for the chance that one search clears the criterion. Retrieval is exhausted with probability $(1-R)^n$, and states an answer with property $P$ with probability $Q_P \cdot G_n$, where
-\[
-  G_n = 1 + (1-R) + \cdots + (1-R)^{n-1}.
-\]
-Five of the twelve theorems predict dissociations that can be tested:
-\begin{itemize}
-  \item \textbf{Persistence and accuracy dissociate.} Search length changes how often children retrieve, not how accurately.
-  \item \textbf{Retrieval doesn't depend on the backups.} Retrieval is unchanged however good or available the backup strategies are. A test of this is a test of the chapter's central claim, that strategy choice needs no metacognitive governor.
-  \item \textbf{Counting errors don't depend on the associations.} This is the chapter's ``nonintuitive prediction'', proved exactly.
-  \item \textbf{Strengthening the correct answer never raises retrieval errors}, at any criterion or search length.
-  \item \textbf{Strengthening the correct answer can raise overt strategy use}, when a strong wrong competitor falls below the criterion.
-\end{itemize}
-
-\section{Combining theories: multi-digit addition}
-\label{sec:multidigit}
-
-The combined model nests DOA's architecture one level up. A child adding two 3-digit numbers may simply know the answer to a familiar problem such as $100+100$, or may work it out column by column. When the net hasn't learned to tell two problems apart, it confuses them, and retrieval runs on the wrong problem's associations.
-
-\subsection{Postulates}
-
-\begin{description}[leftmargin=1.5em]
-  \item[M1, problem code.] A problem is coded as features, including features for each digit of each addend. Agreeing on all of a digit's features means having the same digit.
-  \item[M2, recognition.] An EPAM net stores the codes of familiar problems, and a problem's code is sorted down it.
-  \item[M3, whole-problem retrieval.] If the problem is recognized as the stored problem $q$, DOA retrieval runs on $q$'s associations.
-  \item[M4, column backup.] If nothing is recognized, or retrieval is exhausted, each column is added by a single-digit DOA trial, units first, carrying the tens of each result.
-  \item[M5, learning.] EPAM discrimination after a confusion, and DOA strengthening of stated answers.
-  \item[M1a--M1c, further features,] as laws an encoding may satisfy: zero flags, digit magnitudes as nine thresholds, and an unordered fact per column.
-\end{description}
+CogLean has four layers (Figure~\ref{fig:arch}): Lean's core, with every probability an exact rational number; CogLib, the general library of representations, memories, processes, an interface any memory can implement, and theory-neutral phenomena and laws, which imports no theory; theories, each stating its postulates as choices of CogLib constructs, cited to their sources; and applications, models of particular tasks assembled from theories and library mechanisms.
 
 \begin{figure}[t]
 \centering
-\begin{tikzpicture}[
-  font=\small,
-  box/.style={draw, rounded corners, minimum height=9mm, align=center, inner sep=4pt},
-  dec/.style={draw, diamond, aspect=2, inner sep=1pt, align=center},
-  arr/.style={-{Stealth[length=2mm]}},
-  lab/.style={font=\footnotesize\itshape, text=black!60}
-]
-  \node[box] (code) {Problem code};
-  \node[box, right=6mm of code] (net) {Sort down\\EPAM net};
-  \node[dec, right=6mm of net] (rec) {Recognized?};
-  \node[box, right=20mm of rec, very thick] (ret) {\textbf{DOA retrieval}\\on $q$'s associations};
-  \node[box, below=16mm of rec] (cols) {\textbf{Column backup}\\each column a single-digit\\DOA trial, carrying};
-  \node[box, below=16mm of ret] (whole) {\textbf{Whole answer}\\$q$'s answer};
-  \draw[arr] (code) -- (net);
-  \draw[arr] (net) -- (rec);
-  \draw[arr] (rec) -- node[lab, above] {yes, as $q$} (ret);
-  \draw[arr] (rec) -- node[lab, left] {no} (cols);
-  \draw[arr] (ret) -- node[lab, right] {stated} (whole);
-  \draw[arr] (ret.south west) ++(4mm,0) |- ++(0,-6mm) -| node[lab, pos=0.25, above] {exhausted} ([xshift=8mm]cols.north);
+\begin{tikzpicture}[font=\small,
+  layer/.style={draw, rounded corners, minimum height=9mm, text width=13.2cm, align=left, inner sep=5pt},
+  arr/.style={-{Stealth[length=2mm]}}]
+  \node[layer, fill=black!3] (app) {\textbf{Application} (\code{MultiDigit/Integrated.lean}): three-digit addition. The wiring: the column solver fills the backup slot, and a DOA trial adds each column. Task knowledge: the problem code, the column problem space.};
+  \node[layer, fill=black!6, below=4mm of app] (th) {\textbf{Theories}: EPAM (discrimination nets as recognition) $\cdot$ StrategyChoice (the DOA single-digit trial: retrieval, fingers, counting) $\cdot$ ACT-R declarative memory (as a rival memory)};
+  \node[layer, fill=black!10, below=4mm of th] (lib) {\textbf{CogLib}: feature codes; exact distributions; discrimination nets and their learning; sampled retrieval; recognize--retrieve--back up; decision cycle with impasses and repairs; the retriever interface; laws of memory and theory-neutral phenomena, with their theorems};
+  \node[layer, fill=black!15, below=4mm of lib] (lean) {\textbf{Lean 4} (core): the language and the proof checker};
+  \draw[arr] (app) -- (th); \draw[arr] (th) -- (lib); \draw[arr] (lib) -- (lean);
 \end{tikzpicture}
-\caption{A trial on a 3-digit problem (M1--M4). Recognition decides whose associations are searched; only failed recognition or exhausted retrieval sends the problem to the columns. When $x$ is confused with $q$, $x$ gets $q$'s answer at $q$'s low rate of column use: a confident error (Prediction~4).}
-\label{fig:trial}
+\caption{The layers of CogLean. Arrows point from a layer to what it imports. Each layer's theorems are available to the layers above it.}
+\label{fig:arch}
 \end{figure}
 
-Every postulate is a parameter. There is no table of associations for a million problems. Each prediction holds for every encoding, net, set of strengths, criterion, search length and backup that satisfy the postulates. Figure~\ref{fig:trial} shows a trial.
+The vocabulary is that of the companion paper, whose Table~1 maps it onto scientific notions. \emph{Mechanisms} are definitions, chosen by a theory. \emph{Representations} are parameters of the mechanisms, with their properties stated separately. \emph{Phenomena} are predicates over a task's outcomes, stated without any mechanism: targets, which assert nothing until a mechanism is proved to satisfy them; observed, they are facts, and derived but unobserved, predictions. \emph{Theorems}, with their chains of lemmas, are explanations: a mechanism, or every mechanism of a class, produces behavior satisfying a predicate. \emph{Conditions} are their hypotheses: situational (``problem $x$ is confused with problem $q$''), empirical premises that remain unexplained (``$q$'s associations are sharp''), or well-formedness requirements (``the strengths have positive total''). \emph{Laws} are properties of mechanisms, proved for a family or required by a theorem about a class; none is a Lean \code{axiom}. A theorem that has a phenomenon among its hypotheses is a relation between phenomena, not a prediction of a model. A value computed at one setting is a witness, not an explanation.
 
-\subsection{Predictions}
+Shared definitions make theories comparable at the level of proofs. For example, CogLib proves once that any learner whose learning never disturbs what it already knows reaches a learning criterion (\lean{criterion\_of\_nonInterference}). It separately proves that discrimination-net learning never disturbs prior learning (\lean{netLearner\_nonInterference}). EPAM's learning to criterion then follows in a line, and so will that of any later theory whose learning is non-interfering.
 
-Write $R_q$ for the chance that one search of $q$'s associations clears the criterion, and call $q$'s associations \textbf{sharp} if no answer but $q$'s sum clears it. Only three new lemmas were needed:
+\section{Components, formalized independently}
+\label{sec:theories}
+
+\subsection{EPAM: recognition by discrimination}
+
+EPAM \citep{feigenbaum1959,feigenbaum1962} recognizes a stimulus by sorting its code, a vector of features, down a discrimination net of tests to a stored image. When a stimulus is confused with a stored one, learning grows a test at that point, on the first feature in a noticing order where the two differ. We formalize the propositions of Feigenbaum's report, not the original IPL-V program. CogLib proves, for every net, code and noticing order:
 \begin{itemize}
-  \item \textbf{Lemma A:} a confusion is with a code that looks the same along the path.
-  \item \textbf{Lemma B:} every net EPAM learns satisfies Lemma A's hypothesis.
-  \item \textbf{Lemma C:} a confusion keeps every property that the features on its path determine.
+  \item recognition depends only on the features tested on the path a code follows;
+  \item learning a stimulus never changes the recognition of another (\lean{learn\_preserves});
+  \item a confusion agrees with the stored image on every feature tested on its path (\lean{confusion\_agrees\_on\_path});
+  \item every net learned from an empty net stores each image once and recognizes each as itself (\lean{learnAll\_clean}).
 \end{itemize}
+
+\subsection{DOA: distributions of associations}
+
+In the DOA model \citep{siegler1984}, a child adding single digits has associations of varying strength between each problem and possible answers.
+\begin{enumerate}
+  \item On each trial the child has a confidence criterion $c$ and a search length $n$.
+  \item A search samples an answer in proportion to strength, and states it if its strength exceeds $c$, for up to $n$ searches.
+  \item If retrieval is exhausted, the child puts up fingers, which adds strength to the answer that many fingers represents, and retrieves once more.
+  \item Failing that, the child counts the fingers, with fixed chances of skipping or double-counting an object.
+  \item Every stated answer is strengthened, a correct one more than an incorrect one.
+\end{enumerate}
+Let $R$ be the chance that one search clears the criterion. StrategyChoice proves for every distribution, criterion and search length:
+\begin{itemize}
+  \item retrieval is used with probability $1-(1-R)^n$ (\lean{SC.retrieval\_prob});
+  \item the error rate among retrieval trials is the wrong answers' share of the strength above the criterion, whatever the search length (\lean{SC.retrieval\_error\_share});
+  \item neither depends on the backup strategies (\lean{SC.retrieval\_independent\_of\_backup});
+  \item the error rate among counting trials does not depend on the associations at all, which is the chapter's ``nonintuitive prediction'' (\lean{SC.counting\_error\_share}).
+\end{itemize}
+
+\subsection{A discovery from formalization alone}
+\label{sec:peak}
+
+The DOA chapter's central idea is that the peakedness of a problem's distribution of associations governs both accuracy and strategy use. It states that ``a peaked distribution results in less frequent use of overt strategies'' \citep[p.~245]{siegler1984}. Formalizing the model showed that half of this follows from the postulates and half does not.
+
+\begin{itemize}
+  \item \textbf{What follows.} Moving strength to the correct answer never raises the error rate on retrieval trials, at any criterion or search length (\lean{SC.peaking\_lowers\_retrieval\_errors}), and neither does learning from a correct answer (\lean{SC.correct\_strengthening\_lowers\_errors}). These are general theorems.
+  \item \textbf{What does not, for arbitrary redistributions.} Peaking can \emph{raise} overt strategy use. Take $1+1$ with answers 2, 3 and 1, and strengths $.38, .31, .31$. Move one hundredth of strength from the wrong answer 3 to the correct answer 2, which is already the strongest: $.39, .30, .31$. With search length 1, averaged over the chapter's own twelve confidence criteria, predicted overt strategy use rises from $7/12$ to $73/120$ (\lean{SC.peaking\_can\_raise\_overt\_use}). The reason is that the weakened wrong answer falls to the criterion $.30$, so it no longer clears it. Searches that used to state it now fail, and the child turns to fingers. Note that this change \emph{moves} strength from a wrong answer to the correct one. It is a change to the distribution, not one produced by DOA's learning rule, which \emph{adds} strength to the stated answer without taking any from its competitors.
+  \item \textbf{What follows for learning.} Under DOA's additive rule, learning from a correct answer never raises backup use when that answer exceeds the criterion (\lean{SC.correct\_strengthening\_never\_raises\_backup}), and in particular when it is already the strongest (\lean{SC.dominant\_strengthening\_never\_raises\_backup}). Under an alternative rule that renormalizes strengths after learning, the same learning event can raise backup use (\lean{SC.normalized\_strengthening\_can\_raise\_backup}; worked through in the companion paper, Appendix~A).
+\end{itemize}
+
+The counterexample therefore disproves an unrestricted claim about peaking, but it does not show that the original DOA learning mechanism produces increased backup use. Read as a claim about arbitrary changes to a distribution, the chapter's statement needs a condition it does not state, roughly that no competitor sits near a criterion. Read as a claim about learning, it holds under the additive rule and fails under renormalization, an assumption the chapter does not settle. Nothing about this required composition or new mechanisms. It came from stating the postulates precisely and asking whether the informal claim followed. Formalization did not so much correct the theory as expose an ambiguity in it and establish which conclusions follow from which assumptions.
+
+\subsection{General problem solving}
+\label{sec:ps}
+
+CogLib's problem-solving framework (\code{CogLib/Process/ProblemSolving.lean}) is task-general:
+\begin{itemize}
+  \item a \emph{problem space} has states and operators; each operator has a precondition and an effect, and an effect is a distribution over states, so an operator can include a probabilistic process;
+  \item a \emph{decision cycle} runs a procedure that proposes an operator in each state; a proposed operator whose precondition is violated is an \emph{impasse}, which repair heuristics, filtered by critics, resolve \citep{brown1980}.
+\end{itemize}
+CogLib also implements GPS-style means--ends analysis, with goals, subgoals and backtracking \citep{newell1972}. Neither knows anything about arithmetic.
+
+\section{Composing theories: multi-digit addition}
+\label{sec:compose}
+
+\subsection{The composition}
+
+A child adding two three-digit numbers may know the answer to a familiar problem such as $100+100$, or may work it out column by column. The model nests DOA's architecture one level up (Figure~\ref{fig:compose}). It has six parts.
+
+\begin{enumerate}
+  \item \textbf{A problem code}: features for each digit of each addend. Agreeing on a digit's features means having the same digit (postulate M1, \code{MultiDigit/Postulates.lean}).
+  \item \textbf{Recognition} by an EPAM net that stores familiar problems (M2).
+  \item \textbf{Whole-problem retrieval}: DOA sampling from the recognized problem's associations (M3).
+  \item \textbf{A column solver}, invoked when nothing is recognized or retrieval is exhausted (M4). It is a problem space with operators to add a column, write a digit, write and carry, and finish, run by a procedure (\code{MultiDigit/Solver.lean}).
+  \item \textbf{A DOA single-digit trial} for each column's addition, with retrieval, fingers and counting (\code{MD.doaFact}, wrapping \code{SC.trial}).
+  \item \textbf{CogLib's decision cycle}, which sequences the operators and handles carrying, impasses and repairs (\code{CogLib/Process/ProblemSolving.lean}).
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\small,
+  box/.style={draw, rounded corners, minimum height=9mm, align=center, inner sep=4pt},
+  arr/.style={-{Stealth[length=2mm]}},
+  lab/.style={font=\footnotesize\itshape, text=black!65},
+  src/.style={font=\scriptsize, text=black!55}]
+  \node[box] (x) {problem\\$x = a+b$};
+  \node[box, right=8mm of x] (rec) {\textbf{recognize}\\EPAM net\\(or any memory)};
+  \node[box, right=14mm of rec] (ret) {\textbf{retrieve whole answer}\\DOA search on the\\recognized problem's\\associations};
+  \node[box, right=10mm of ret] (ans) {answer\\(route: whole)};
+  \node[box, below=16mm of ret] (sol) {\textbf{column solver}\\decision cycle over the column\\problem space: add, write,\\write and carry, finish};
+  \node[box, right=10mm of sol] (ans2) {answer\\(route: columns)};
+  \node[box, below=10mm of sol] (fact) {\textbf{single-digit trial} for each column\\DOA: retrieve, else fingers, else count};
+  \draw[arr] (x) -- (rec);
+  \draw[arr] (rec) -- node[lab, above] {as $q$} (ret);
+  \draw[arr] (ret) -- node[lab, above] {stated} (ans);
+  \draw[arr] (ret) -- node[lab, right] {exhausted} (sol);
+  \draw[arr] (rec) |- node[lab, below, pos=0.7] {nothing recognized} (sol);
+  \draw[arr] (sol) -- (ans2);
+  \draw[arr, <->] (sol) -- node[lab, right] {each \emph{add}} (fact);
+  \node[src, above=0mm of rec] {CogLib + EPAM};
+  \node[src, above=0mm of ret] {CogLib + DOA};
+  \node[src, left=1mm of sol] {CogLib};
+  \node[src, left=1mm of fact] {StrategyChoice};
+\end{tikzpicture}
+\caption{One trial of the integrated model (\code{MD.Integrated.itrial}). Grey labels give the source of each mechanism. When $x$ is recognized as a familiar $q$, the whole answer is retrieved from $q$'s associations. The solver runs only when recognition fails or retrieval is exhausted, and it computes the answer from single-digit trials and a carry rule.}
+\label{fig:compose}
+\end{figure}
+
+In Lean, the composition is three definitions (\code{MultiDigit/Integrated.lean}):
+\begin{Verbatim}[fontsize=\small]
+def solverBackup (F : Facts) (p : Problem) : Dist Nat :=
+  Solver.answers F.fact Solver.full Solver.lenient p
+def itrial E N str as cc n F x := trial E N str as cc n (solverBackup F) x
+\end{Verbatim}
+Here \code{F.fact} is the single-digit DOA trial, \code{Solver.full} the full column procedure, and \code{trial} the recognize-and-retrieve trial from \code{MultiDigit/Postulates.lean}. The integrated model introduces no new mechanism. Its only correct arithmetic knowledge is in the single-digit associations, which are peaked on each digit pair's sum, as in DOA, and in the carry rule.
+
+\subsection{Why the integrated model is stronger evidence}
+
+An earlier version of the example, still in the repository (\code{MultiDigit/Example.lean}), checked the general theorems with a backup that simply returned the correct sum, \code{Dist.pure p.sum}. That suffices to instantiate theorems that hold for \emph{every} backup. But it supplies the answer instead of computing it, so it is not evidence that the mechanisms compose. In the integrated model, nothing is handed the answer. The answer 250 to $150+100$ is assembled by the solver from three DOA trials and a carry rule, and it is never certain. So the composition must work at the level of mechanisms (the parts fit and run together) and at the level of theorems (the parts' results transfer to the whole).
+
+\subsection{The executable backup: arithmetic as general problem solving}
+
+When whole-problem retrieval fails, the integrated model invokes an executable column-addition solver. It is an instance of the general framework of Section~\ref{sec:ps}, not a separate arithmetic program. The arithmetic instance (\code{MultiDigit/Solver.lean}) defines operators to add a column, write its digit, write and carry, and finish. The procedure \code{full} proposes them as the calculation progresses, units first. \code{Solver.answers} runs CogLib's decision cycle, for a bounded number of cycles (eight, enough for three columns), and reads off the written answer. In \code{solverBackup}, \code{F.fact} supplies the single-digit process and \code{Solver.lenient} the repair policy; with the full procedure, no impasse arises.
+
+Each \emph{add} operator performs a DOA trial on its column's digits and returns a distribution of possible digit sums. The framework composes such steps with \code{Dist.bind}, which carries every possible outcome, with its probability, through the operations that follow. Nothing is sampled, and nothing consults the correct answer. The result is a distribution over complete multi-digit answers, errors included.
+
+Means--ends analysis has been instantiated for the same problem space (\code{MultiDigit/SolverGPS.lean}), where it is proved to work units first and to answer every problem exactly when the single-digit facts are exact. The integrated model uses the decision cycle; the GPS results concern goal-directed operator selection.
+
+\subsection{Composition of theorems}
+
+Three kinds of reuse make the composition deductive rather than merely executable.
+
+\paragraph{A bridge.} There are two executable descriptions of column addition. \code{columns} (\code{MultiDigit/Columns.lean}) is a direct implementation of probabilistic column arithmetic. \code{answers} performs the same task on the decision cycle just described. The bridge theorem proves that they produce identical answer distributions, for every problem and every single-digit process:
+\begin{Verbatim}[fontsize=\small]
+theorem bridge (fact : Nat → Nat → Dist Nat) (p : Problem) :
+    answers fact full lenient p = columns fact p
+\end{Verbatim}
+The equivalence is proved, not established by testing examples. Every theorem proved about \code{columns} therefore holds for the solver; for instance, that a column error is a single-digit error moved to its place when the other columns are exact (\lean{MD.column\_error\_is\_doa\_error}). The bridge equates output distributions, not internal processes. As accounts of what a child does, the two descriptions still differ.
+
+\paragraph{Associativity.} Each arrow in Figure~\ref{fig:compose} is a two-stage draw of finite distributions. CogLib proves that such draws regroup (\lean{Dist.bind\_assoc}), so a theorem about a component holds where the component sits inside the whole.
+
+\paragraph{Well-formedness, inherited.} The general confident-errors theorem needs the backup to have total probability 1. For the integrated model this is proved, not assumed, by chaining results from three packages (\lean{mass\_solverBackup}):
+\begin{itemize}
+  \item DOA retrieval is proper (CogLib, \lean{mass\_search});
+  \item a whole DOA trial is proper (StrategyChoice, \lean{SC.mass\_trial});
+  \item the column procedure is proper when its facts are (MultiDigit, \lean{mass\_columns});
+  \item the solver equals the column procedure (\lean{Solver.bridge}).
+\end{itemize}
+A parallel chain proves that every weight is nonnegative, given nonnegative strengths and rates (\lean{nonneg\_search}, \lean{SC.nonneg\_trial}, \lean{nonneg\_solverBackup}, \lean{nonneg\_itrial}). Both are needed: CogLib's distributions are lists of rational weights, and total mass 1 alone does not exclude negative weights. These lemmas contribute no psychology. They are what allows theorems written for an abstract backup to apply to a concrete, computing one, and the integrated trial to be read as a probability distribution.
+
+\section{A theory-neutral phenomenon}
+\label{sec:phen}
+
+In DOA alone, a problem's errors and its use of backup strategies come from the same distribution. A flat distribution of associations produces both more retrieval errors and more backup use, so errors and hesitation go together. Recognition can break this tie: a problem confused with a familiar one is retrieved from the familiar problem's distribution, with that problem's backup use and with its answers, which are wrong for the confused problem.
+
+CogLib states the resulting pattern once, as a predicate over answer and strategy-route distributions (\code{CogLib/Phenomena/ConfusionErrors.lean}):
+\begin{Verbatim}[fontsize=\small]
+def ConfusionErrorPattern trial wholeWrong isWhole isBackup x q : Prop :=
+  prob (trial q) (wholeWrong q) = 0 ∧                            -- (i)
+  prob (trial x) (wholeWrong x) = prob (trial x) isWhole ∧       -- (ii)
+  prob (trial x) isBackup = prob (trial q) isBackup              -- (iii)
+\end{Verbatim}
+For any problems and outcomes: (i) the familiar $q$ is never answered wrongly by retrieval; (ii) every retrieved answer to $x$ is wrong; (iii) $x$ uses the backup exactly as often as $q$. The definition names no mechanism, and none of the conditions under which mechanisms produce the pattern is part of it. They belong to the theorems. Mechanism-independent is not the same as directly observable, however: (ii) and (iii) refer to the route that produced an answer, whole-problem retrieval or the backup, which an answer alone does not reveal. Applying the predicate to people requires identifying or measuring the route, for instance by latency, verbal report or observed overt work, as the DOA studies classified strategies.
+
+Equal backup use is not low backup use. CogLib therefore states a second, stronger phenomenon, \lean{ConfidentErrors r}: the pattern with backup use at most $r$. The bound is an argument, not a fixed threshold, so the predicate does not build in an arbitrary standard of ``confidence''. Two predicates for one informal idea is the point: the informal notion of a confident error turns out to combine a structural relation, which holds whenever recognition hands one problem another's associations, and a quantitative one, which depends on how well those associations are learned.
+
+\section{General deductions}
+\label{sec:results}
+
+The results of this section hold for every encoding, net, strength set, criterion, search length and single-digit process, under the conditions each states. None depends on the illustrative numbers.
+
+\subsection{Confident errors}
+
+The theorem, as stated for the integrated model (lightly abridged):
+\begin{Verbatim}[fontsize=\small]
+theorem integrated_confident_errors (E : Encoding) (N : Net) (str ...) (F : Facts)
+    (hF : F.Proper) (x q : Problem) (hT : ∀ y, total as (str y) ≠ 0)
+    (hq : N.select (E.code q) = some (E.code q))      -- q is recognized as itself
+    (hx : N.select (E.code x) = some (E.code q))      -- x is confused with q
+    (hs : Sharp str cc (E.code q) q)                  -- only q's sum clears the criterion
+    (hne : x.sum ≠ q.sum) :
+    ConfusionErrorPattern (itrial ...) wholeWrong isWhole isColumns x q
+\end{Verbatim}
+The confused problem is answered wrongly with the same fluency as the familiar one. Whether that fluency is high is separate: since a net sorts $x$ to $q$ for certain, the rate of backup use on $x$ is $(1-R_q)^n$, where $R_q$ is the chance that one search of $q$'s associations clears the criterion (\lean{integrated\_backup\_rate}), and if $R_q \ge r$ the model has \lean{ConfidentErrors} with bound $(1-r)^n$ (\lean{integrated\_confident\_errors\_le}). With flat associations on $q$ the pattern still holds and the errors are not confident.
+
+\paragraph{What is assumed.} The postulates are the mechanisms: the net, DOA retrieval and the solver. The conditions are of three kinds.
+\begin{itemize}
+  \item \emph{Recognition conditions} (\code{hq}, \code{hx}): $q$ is recognized as itself and $x$ is confused with it. These are properties of a particular net. They are not arbitrary: every net EPAM learns recognizes its images as themselves (\lean{learnAll\_clean}), and the net in our setting, learned by EPAM from $100+100$ and $100+200$, is verified to confuse $150+100$ with $100+100$ (\lean{Example.net\_facts}).
+  \item \emph{Sharpness} (\code{hs}): only $q$'s correct sum clears the criterion. This is an empirical premise that the library does not yet derive from learning.
+  \item \emph{Well-formedness} (\code{hF}, \code{hT}): strengths have positive totals.
+\end{itemize}
+No hypothesis mentions confident errors, or any relation between errors and backup use.
+
+\paragraph{What is reused.} The proof is one line. It applies \lean{MD.confident\_errors}, the theorem for an arbitrary backup, with \lean{mass\_solverBackup} for its well-formedness hypotheses. \lean{MD.confident\_errors} is in turn a relabelling of CogLib's \lean{RR.confident\_errors}, which holds for any task with problems, a familiar set and a backup. That theorem combines three earlier lemmas:
+\begin{itemize}
+  \item a problem recognized as a sharp $q$ gets only $q$'s answer (\lean{confusion\_gives\_neighbours\_answer});
+  \item so all its whole-problem answers are wrong when the sums differ (\lean{wrong\_eq\_whole\_of\_sharp});
+  \item backup use after certain recognition as $y$ is $(1-R_y)^n$, which depends only on $y$ (\lean{backup\_prob\_certain}).
+\end{itemize}
+The last lemma is DOA's retrieval-probability result, lifted to a recognized item.
+
+\subsection{Whole-problem errors do not depend on the solver}
+
+Once $x$ is recognized as $q$, the chance of a whole-problem answer with any property is that of retrieval on $q$'s associations, whatever the backup (\lean{whole\_independent\_of\_solver}). This is a general consequence of the composition, at every setting. Its psychological content is a prediction about intervention: improving column skill, for instance by teaching carrying, cannot reduce errors that arise from mistaken recognition. Only learning that changes recognition or associations can.
+
+\subsection{Two sources of error}
+
+Under the same conditions as confident errors, the integrated model distinguishes two sources of error on a confused problem (\lean{errors\_two\_sources}).
+\begin{itemize}
+  \item \textbf{Whole-route errors} are always the confused neighbour's answer (here 200), whenever that route is taken.
+  \item \textbf{Column-route errors} occur with probability equal to the chance that retrieval is exhausted times the solver's own error rate on $x$, which comes entirely from the single-digit DOA trials.
+\end{itemize}
+This result is \emph{compositional}. Neither recognition nor DOA says it alone, and it would not hold with the old backup, which never erred.
+
+The two sources tend to leave different signatures, but only the first is guaranteed. A whole-route error is always the confused neighbour's sum. A column-route error has a simple signature only when one column errs: if the other columns are exact, the problem is wrong exactly when that column's DOA trial is, and off by $10^j\delta$ when column $j$ errs by $\delta$ (\lean{solver\_error\_is\_doa\_error}). Several columns can err on the same trial, and a column error can propagate through a carry. Errors can even cancel. Exact single-digit facts in every column are sufficient for an exact answer (\lean{solver\_exact\_of\_exact}), but not necessary: for $150+100$, a units result of 10 and a tens result of 4 still give 250 (\lean{compensating\_errors}).
+
+\subsection{One memory for whole problems and column facts}
+\label{sec:shared}
+
+In the integrated model, the solver's single-digit facts come from a DOA association table of their own, separate from the memory that recognizes whole problems. A child has one memory. \code{MultiDigit/SharedMemory.lean} removes the separation, again by composition alone. Each column's digit pair $d+e$ is coded in the problems' own code space, as the problem $d+e$. A column's addition is then recognize--retrieve--back up on that pair (\lean{memFact}): the \emph{same} retriever that recognizes whole problems calls up a stored code, and retrieval searches its associations in the same strength table. The memory becomes a single parameter, used at both levels; the solver is unchanged, since it is parametric in its facts.
+
+Three results follow from theorems already in the library:
+\begin{itemize}
+  \item \textbf{The separate table is a special case.} If the memory recognizes a digit pair as itself, the column fact \emph{is} the DOA fact on that pair's associations (\lean{memFact\_self}). So when each column's pair is recognized as itself, the shared model is the integrated model (\lean{strial\_reduces}, \lean{strial\_net\_reduces}), and every theorem above holds of it.
+  \item \textbf{Confident errors one level down.} A digit pair taken for another, whose associations are sharp, exhibits the confusion-error pattern (\lean{column\_confident\_errors}). The proof applies the general theorem to digit pairs; it needed no new lemma.
+  \item \textbf{Noninterference needs a condition.} EPAM's practiced problems are never disturbed by learning, by a theorem that holds the backup fixed (\lean{MD.learning\_preserves\_trial}). With one memory, learning can change the backup itself: a digit pair the net has not learned may be sorted differently after it learns something new. The result transfers when the problem and its three digit pairs were all learned (\lean{shared\_learning\_preserves\_trial}). Without that condition, noninterference for the shared model is not proved.
+\end{itemize}
+
+\section{Classes of mechanisms}
+\label{sec:classes}
+
+The theorems so far quantify over representations and parameters, but each concerns one kind of memory. The next step is to quantify over memories.
+
+\paragraph{A result for every memory satisfying laws.} \lean{RR.confident\_errors\_of\_laws} proves the confusion-error pattern for \emph{any} memory, given only three laws, stated theory-neutrally in CogLib (\code{Phenomena/RetrievalLaws.lean}) against a common retriever interface:
+\begin{itemize}
+  \item \emph{determinacy}: retrieval calls up a single item for certain;
+  \item \emph{certainty}: a studied item retrieves itself;
+  \item \emph{stability}: studying one item does not change another's retrieval of itself.
+\end{itemize}
+Together with the remaining conditions (a stranger can be taken for a studied item, whose associations are sharp, and the correct answers differ), any memory with the three laws exhibits the pattern. A new theory of memory inherits the result by proving the three laws, without reproving anything about recognition, retrieval or backup. This is a result about a class of models, not about one model. It says that the laws are \emph{sufficient}; it does not say they are necessary, nor that human memory satisfies them.
+
+\paragraph{Which memories are in the class.} CogLean's theory matrix (\code{CogMatrix/}) proves, for each memory family and each law, whether the family has the law at every setting, never has it, or lacks it at some setting. For the two memories here, both cells are proved for every parameter setting:
+\begin{itemize}
+  \item EPAM's discrimination net has determinacy, certainty and stability (\lean{Matrix.Discrimination.determinate}, \lean{.certainty}, \lean{.stability});
+  \item ACT-R's declarative memory \citep{anderson2007}, with base-level activation, partial matching and a retrieval threshold, has none of them (\lean{Matrix.Activation.never\_determinate}, \lean{never\_certainty}, \lean{never\_stability}).
+\end{itemize}
+So the class-level theorem covers EPAM and never covers ACT-R, and the explanation of the difference is a property of memory, not an observation at one setting.
+
+\paragraph{What failing a law does and does not show.} That the theorem does not apply to ACT-R does not show that ACT-R cannot produce similar behavior, and at the illustrative setting it does produce graded errors of a similar kind. What can be shown is that the exact pattern fails there: with ACT-R's memory the trial does not satisfy \lean{ConfusionErrorPattern} (\lean{setting\_actr\_not\_pattern}), because the confused problem's backup use differs from the familiar problem's. That is a counterexample at one setting, not a theorem about every setting. The library also proves a graded version of the pattern, which needs no certainty: if $x$ calls up $q$, and $q$ calls up itself, each with probability at least $1-\delta$, the pattern holds to within $2\delta$ (\lean{RR.confident\_errors\_graded}); and graded versions of the three laws give it for a class of memories, the exact laws being the case with tolerance 0 (\lean{RR.confident\_errors\_of\_graded\_laws}). ACT-R's memory reaches the graded pattern when the familiar problem is primed. For every $\delta > 0$, enough priming suffices (\lean{RR.act\_priming\_confident\_errors}), and having just seen the familiar problem enough times is such priming, by ACT-R's own base level (\lean{RR.act\_recency\_confident\_errors}). At the illustrative setting, priming $100+100$ tenfold makes $150+100$ answered 200 by retrieval with probability $2250/2599 \approx .87$, and a hundredfold $22500/23299 \approx .97$, against EPAM's $45/46$ (\lean{MD.ExampleACTR.act\_primed\_values}). So confident errors have two explanations here, from discrimination and from primed partial matching. They differ in an observation: priming makes ACT-R take other familiar items for the primed one too, which EPAM's net never does; the companion paper shows this for naming people \citep{shrager2026coglean}.
+
+\section{The role of representation}
+\label{sec:repr}
+
+The specific prediction that $150+100$ is confused with $100+100$ depends on the illustrative binary-coded representation, the order in which features are noticed, and the learning history that built the net. The theorems about what such a confusion entails do not. CogLean makes this separation explicit, and the library already distinguishes three kinds of result.
+\begin{enumerate}
+  \item \textbf{Representation-independent.} The confusion-error pattern, solver independence and the two sources of error hold for every encoding. The representation enters only through the recognition conditions (which problem is confused with which), and those are hypotheses, not built in.
+  \item \textbf{Requiring representational properties.} Some consequences need the encoding to preserve particular information, stated as properties of encodings, not as particular encodings (\code{MultiDigit/Features.lean}, \code{FeaturePhenomena.lean}):
+  \begin{itemize}
+    \item \emph{Zeros}: each digit has a feature saying whether it is zero. Then a confusion keeps the zeros the net tests (\lean{confusion\_keeps\_zeros}), and a problem confused with a round problem, by a net that tests the relevant zeros, is answered exactly (\lean{round\_confusion\_exact}).
+    \item \emph{Magnitude}: each digit has threshold features (``greater than $k$''). Then a confused digit lies between the same tested thresholds as the true one, and its error is bounded by the gap between them (\lean{confusion\_within\_gap}).
+    \item \emph{Column facts}: each column has features identifying its single-digit fact. Then a confusion with every column's fact tested costs nothing (\lean{facts\_same\_sum}), and with only the low columns' facts tested the error is a multiple of 100 or of 10 (\lean{facts\_mod\_100}, \lean{facts\_mod\_10}).
+  \end{itemize}
+  Each holds for every encoding with the property, every net, and every memory that agrees on the features concerned; versions with no hypothesis on the net hold for every net EPAM learns from an empty one (\lean{round\_confusion\_exact\_learned}, \lean{facts\_same\_sum\_learned}).
+  \item \textbf{Instance-specific.} Which problems are actually confused, and the resulting probabilities, depend on a particular combination of encoding, noticing order, learning history and strengths. These are the values of Appendix~\ref{app:setting}.
+\end{enumerate}
+The simulation of Section~\ref{sec:sim} adds a caution about the middle category: in the learning histories it tested, nets rarely tested enough features for these hypotheses to hold. A theorem that requires a representational property says what follows when the property is used; whether learning makes use of it is a separate question.
+
+\section{Concrete realizations}
+\label{sec:concrete}
+
+The general results are illustrated at one chosen setting: an encoding, a learned net, associations, criterion and search length (Appendix~\ref{app:setting}). The concrete cases do five things. They show that independently formalized mechanisms compose into a model that runs; that the formalizations have nontrivial realizations, since a learned net does meet the conditions of the confident-errors theorem; that different memory families make different predictions, as constructive witnesses; that the abstract results can be understood through cases; and that the formal model can be checked against an independent implementation (Section~\ref{sec:sim}). Why such values are witnesses rather than explanations is discussed in the companion paper \citep{shrager2026coglean}. Table~\ref{tab:qual} summarizes the comparison qualitatively; exact values are in Tables~\ref{tab:memories} and~\ref{tab:shared}.
 
 \begin{table}[t]
 \centering
 \small
-\begin{tabularx}{\linewidth}{@{}rXl@{}}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \toprule
-\# & Prediction & Rests on \\
+& EPAM net & ACT-R memory \\
 \midrule
-1 & Columns are used with probability 1 if the problem is not recognized, and $(1-R_q)^n$ if it is recognized as $q$ & DOA Thm 1 \\
-2 & Whole-problem retrieval on $x$ is exactly retrieval on what $x$ is recognized as & DOA Thm 2 \\
-3 & A problem confused with a sharp $q$ gets $q$'s sum on every whole-problem trial & 2 \\
-4 & \textbf{Confident errors:} if $x$ (with a different sum) is confused with a sharp $q$, every whole-problem answer on $x$ is wrong, yet $x$ falls back on the columns exactly as rarely as $q$ does & 1, 3 \\
-5 & A confusion with a problem of the same sum, such as the commuted problem, is harmless & 2 \\
-6 & If the path tests the hundreds digits, a confused answer is within 200; with the tens too, within 20 & Lemmas A, B \\
-7 & Learning other problems never changes how a studied problem is answered & EPAM \\
-8 & Problems that agree on the first $k$ noticed features cost at least $k$ scanning steps & EPAM \\
-9 & With correct carrying, the column answer is $r_0 + 10r_1 + 100r_2$: carrying adds no error & arithmetic \\
-10 & A column error is a single-digit DOA error moved to its place: off by exactly $10^j\delta$ & 9 \\
-11 & Discrimination removes a confusion, and only that one, and keeps the net clean & Lemma B, 7 \\
-12 & A newly discriminated problem whose associations don't yet clear the criterion is worked out by the columns & 1 \\
-13 & If the path tests a digit's zero flag, a confusion keeps whether that digit is 0 & Lemma C \\
-14 & A problem confused with a round one is that problem, once the zeros of tens and units and the hundreds digits are tested & 6, 13 \\
-15 & A confused digit lies between the same tested thresholds as the true one & Lemma C \\
-16 & Two digits differ on exactly $|d-e|$ of the nine thresholds, so close digits are the ones confused & 8 \\
-17 & With every column's fact tested, a confusion has the right sum & Lemma C, 5 \\
-18 & With the tens and units facts tested, a confusion's error is a multiple of 100 (with units alone, of 10) & Lemma C \\
+Confusion of $150+100$ with $100+100$ & certain & graded; can also retrieve $100+200$, or fail \\
+Errors on the confused problem & confident: the neighbour's sum, with the familiar problem's low backup use & similar errors, but backup use differs from the familiar problem's \\
+Practiced problem after new study & undisturbed (every setting, fixed backup) & interference \\
+Column facts from the same memory & no change (pairs recognized as themselves) & digit pairs confused with each other; solver accuracy falls \\
+General status & in the class of the confident-errors theorem & outside it, at every setting \\
 \bottomrule
 \end{tabularx}
-\caption{The predictions of the combined model, each a Lean theorem.}
-\label{tab:predictions}
+\caption{The two memories in the same application, qualitatively. The last row is general, and so is EPAM's entry on the practiced problem, which holds at every setting when the backup is fixed (\lean{MD.learning\_preserves\_trial}); the other entries describe one illustrative setting, given exactly in Appendix~\ref{app:setting}. ACT-R appears without retrieval as use.}
+\label{tab:qual}
 \end{table}
 
-Table~\ref{tab:predictions} lists the predictions. Prediction~4 is the one neither theory makes alone. In DOA, a problem's retrieval errors and its backup use come from the same distribution: a flat distribution raises both. Confusion gives a problem another problem's distribution, with that problem's low backup use and all of its errors.
+\section{Kinds of results}
+\label{sec:kinds}
 
-Together, Predictions 4, 11 and 12 predict a learning sequence that can be looked for:
-\begin{enumerate}
-  \item a confident error, retrieved with no extra backup use;
-  \item after feedback and discrimination, slow column work;
-  \item as correct answers are strengthened, fluent and correct retrieval.
-\end{enumerate}
+Table~\ref{tab:kinds} sorts the results by what they rest on. A reader should be able to tell which statements are library facts about mechanisms, which are deductions from the composition, which hold only given further conditions, which hold for whole classes of mechanisms, and which are values at chosen settings. Not every theorem is a psychological prediction, and none here is an empirical finding: the conditional, compositional and class-level results become empirical predictions about people only once their conditions can be identified in people and the predictions tested.
 
-\subsection{Worked cases}
-
-The worked cases are computed by the kernel. They are checks that the theorems apply, not evidence.
-\begin{itemize}
-  \item \textbf{Binary-coded digits.} A net that has learned $100+100$ and $100+200$ tests a single bit, and takes $150+100$ for $100+100$. With search length 1, it answers 200 with probability $45/46$.
-  \item \textbf{Zero flags.} Under a 360-feature encoding, a net learned from $100+100$ and $120+100$ tests the first addend's tens zero flag. It takes $150+100$ for $120+100$, never for the round $100+100$.
-  \item \textbf{Thresholds.} A net learned from $700+100$ and $800+100$ takes $600+100$ for its neighbour $700+100$. The binary-coded net takes it for $800+100$, because $7 = 0111$ and $8 = 1000$ share no bit.
-\end{itemize}
-
-\section{Checking the formalization by blind simulation}
-\label{sec:blind}
-
-Lean guarantees that the theorems follow from the definitions, not that the definitions say what the prose model says. We tested that link with a second implementation, built so that it could not simply copy the first.
-
-\subsection{Method}
-
-\begin{enumerate}
-  \item \textbf{Specification.} We wrote the model as a 10\,KB prose specification (Appendix~\ref{app:spec}), with no Lean names, theorems or predictions. Points the prose leaves open are listed as open choices for the implementer to settle and document:
-  \begin{itemize}
-    \item O1: how correctness is judged when strengthening after a confusion;
-    \item O2: the initial associations of a newly discriminated problem;
-    \item O3: whether column answers strengthen whole-problem associations.
-  \end{itemize}
-  \item \textbf{Preregistration.} Before the simulator existed, we committed a list of checks. Each check names a theorem, the observable statistic, its hypothesis as read from the log, and the tolerance:
-  \begin{itemize}
-    \item exact relations: zero violations allowed;
-    \item probabilities: a frequency within $4\sigma$ of the predicted value, or exactly 0 or $N$ when the predicted probability is 0 or 1.
-  \end{itemize}
-  A check whose hypothesis never arose is reported as vacuous, not as passed.
-  \item \textbf{Blind implementation.} A fresh agent (a Claude model) received the specification and nothing else. It worked in an empty directory, and an audit of its tool calls showed that it read only files it had written. Its simulator is committed unmodified.
-  \item \textbf{Exact export.} Lean evaluates the model's exact trial distributions, as rationals, on four instances, including the worked cases above.
-  \item \textbf{Comparison.} A harness generated 30 random fixed-mode instances and 20 random learning-mode instances, and ran the checks. The instances varied the encoding, the noticing order, the familiar sets, the strengths, the criteria and the search lengths.
-\end{enumerate}
-
-\subsection{Results}
-
-Every check whose hypothesis arose passed, with no failures (Table~\ref{tab:results}).
-
-\begin{table}[h]
-\centering
-\begin{tabularx}{\linewidth}{@{}Xr@{}}
-\toprule
-Check & Tests \\
-\midrule
-Lean exact distributions, 4 instances & 243 \\
-Strategy nesting, retrieval by route, confident errors (Predictions 1--4), with Lemma A & 14{,}320 \\
-Same-sum confusions (Prediction 5) & 11 \\
-Carrying and column errors (Predictions 9 and 10) & 287{,}799 \\
-Zeros and thresholds (Predictions 13 and 15) & 67 \\
-Learning: non-interference, discrimination, then columns (Predictions 7, 11, 12) & 165{,}861 \\
-Near misses, round problems, column facts (Predictions 6, 14, 17, 18) & vacuous \\
-\bottomrule
-\end{tabularx}
-\caption{Checks of the blind simulator, with no failures.}
-\label{tab:results}
-\end{table}
-
-The prose specification and the Lean formalization therefore agree on recognition, EPAM learning, DOA retrieval, the backup strategies and carrying. The comparison also produced three findings.
-
-\paragraph{Five predictions say little about learned nets.} Predictions 6, 14, 17 and 18 require the path to test every feature of a digit or a column. That is 4 bits, 9 thresholds or 100 fact features. EPAM grows one test per confusion, so in no learned net did a path ever meet these hypotheses. The theorems are true but nearly vacuous for the nets EPAM learns. They need versions about the features that are tested. For example: the tested bits of a digit restrict it to a set, which bounds the error.
-
-\paragraph{Zero total strength is a gap in the formalization.} In Lean, sampling from associations with total strength 0 divides by 0, and the trial then has probability mass 0. The theorems avoid the case by assuming the total is nonzero. The simulator reads it as retrieval exhausted, which is the natural reading of the model. This matters, because it is what makes the most natural choice for O2 work.
-
-\paragraph{The learning sequence depends on an open choice.} The sequence of Section~\ref{sec:multidigit} appeared in 40 of 48 problems when a newly discriminated problem starts with no associations. With only the correct answer, the column phase was skipped. When the new problem copied its neighbour's associations, the confusion's error was stated, strengthened and stated again. 7 of 44 problems stayed trapped, and 35 were still mixed at the end. The blind implementer predicted this trap from the specification alone. Which choice is right is a question about the theory, not about the code.
-
-The implementer's other readings matched Lean's: for example, single-digit associations belong to ordered pairs.
-
-\section{Related work}
-
-Formal methods have been applied to psychological theories before. What is new here is the combination: a general-purpose proof assistant, theorems quantified over whole classes of models, phenomena as the targets of proof, and one cumulative library in which theories share definitions.
-
-\begin{table}[h]
+\begin{table}[t]
 \centering
 \small
-\begin{tabularx}{\linewidth}{@{}p{0.3\linewidth}p{0.22\linewidth}X@{}}
+\begin{tabularx}{\linewidth}{@{}p{0.2\linewidth}Xp{0.27\linewidth}@{}}
 \toprule
-Approach & Formalism & What is established \\
+Kind & Results & What they rest on \\
 \midrule
-Theory representation by logic programming~\cite{rohner2021} & Prolog & conclusions entailed by a verbal theory's premises, with their derivations. Closest in aim; CogLean adds machine-checked proofs over unbounded classes of models \\
-Automata-based formalization of verbal theories~\cite{finkel2025} & communicating automata & an analyzable model of a theory stated in words \\
-Formal semantics of ACT-R~\cite{gall2017semantics,gall2017confluence} & operational semantics, Constraint Handling Rules & theorems about an architecture (such as confluence), not about phenomena \\
-Model checking ACT-R models~\cite{langenfeld2019} & timed automata & properties of every execution of one model \\
-Verification in a common model of cognition~\cite{laird2017,ganeriwala2025} & state machines, nuXmv & correctness and termination of small ACT-R and Soar models \\
-Executable cognitive models (ACT-R, Soar, EPAM) & simulation programs & that a fitted model reproduces observed data \\
+\textbf{Library facts}: properties of mechanisms, needed for reuse & the solver equals the column procedure (the bridge); the solver and the integrated trial are probability distributions; merged evaluation is the same distribution & the definitions, and nonnegative strengths with positive totals \\
+\addlinespace
+\textbf{Compositional deductions}: hold for every encoding, net, strength set and DOA setting & whole-problem errors are independent of the solver; after certain recognition as $q$ (as with any net), the column route factors as exhaustion times the solver, and backup use is $(1-R_q)^n$ & the composed mechanisms alone \\
+\addlinespace
+\textbf{Conditional}: hold given stated conditions & confident errors; two sources of error; a solver error as a single-digit error in place (other columns exact); exactness of the solver (exact facts: sufficient, not necessary); consequences of representational properties (zeros, magnitude, column facts); noninterference with one memory & recognition conditions (derivable for EPAM nets, verified for the learned net); sharp associations (an unexplained empirical premise); exact columns; properties of the encoding; learned digit pairs \\
+\addlinespace
+\textbf{Class-level}: hold for every mechanism satisfying stated laws & confident errors for any memory with determinacy, certainty and stability; which memory families have the laws (EPAM at every setting; ACT-R at none) & the laws themselves, which are not claimed to describe people \\
+\addlinespace
+\textbf{At chosen settings}: exact values & which problems are confused; route, solver and error probabilities; the EPAM/ACT-R comparisons; counterexamples at a setting (Appendix~\ref{app:setting}) & an encoding, a learned net, associations, criterion and search length chosen for illustration \\
 \bottomrule
 \end{tabularx}
-\caption{Formal approaches to psychological theory.}
+\caption{The results, by kind. Lean names are in Appendix~\ref{app:index}.}
+\label{tab:kinds}
 \end{table}
 
-The Common Model of Cognition~\cite{laird2017} is the nearest relative in scale. It looks for the architectural commitments that many theories share. CogLean pursues the same convergence at the level of definitions and theorems: a shared commitment is a shared module, and a shared explanation is a shared lemma.
+\section{Checking the formalization}
+\label{sec:sim}
 
-The blind simulation borrows from N-version programming~\cite{avizienis1985}, where independent teams implement one specification so that their disagreements reveal faults, and from preregistration in empirical science. We are not aware of either being used to check a formalized cognitive theory.
+Lean guarantees that the theorems follow from the definitions. It does not guarantee that the definitions say what the prose model says. We tested that link with an independent implementation that could not simply copy the first \citep[cf. N-version programming,][]{avizienis1985}.
 
-\section{Discussion}
+\paragraph{Method.} The model was written as a prose specification, with no Lean names, theorems or predictions (\code{MultiDigit/sim/SPEC.md}). Points the prose leaves open were listed for the implementer to settle and document. Before any simulator existed, a list of checks was committed (\code{PREREG.md}). Each check named a theorem, the observable statistic, the hypothesis as read from the simulator's logs, and a tolerance: zero violations for exact relations, and frequencies within $4\sigma$ for probabilities. A check whose hypothesis never arose was to be reported as vacuous, not as passed. A fresh AI agent, given only the specification and working in an empty directory, wrote the simulator. An audit of its tool calls showed that it read only files it had written. Lean exported exact trial distributions for four instances, and a harness ran the checks on 30 random fixed instances and 20 random learning instances.
 
-\paragraph{What proof bought.} The multi-digit predictions came from composing results already proved for the parts. Only three new lemmas about nets were needed. The proofs also say what each prediction rests on. For example, confident errors need the criterion and search length not to depend on the route. A failed test of Prediction~4 would therefore point at a specific assumption, not at the model as a whole.
+\paragraph{Agreement.} Every check whose hypothesis arose passed, with no failures. 243 outcome frequencies matched Lean's exact distributions. The predictions about routes, confident errors, carrying, column errors, zeros and thresholds, and learning (non-interference, discrimination, then column work) passed on hundreds to hundreds of thousands of tests each. The simulation predates the problem solver. Because the solver is proved equal to the column procedure the simulation implements (\lean{Solver.bridge}), its results carry over.
 
-\paragraph{What simulation bought.} A proof can be true and still say little. Nothing in Lean flagged that the near-miss and column-fact theorems need hypotheses that learned nets never meet. The simulation found it by counting how often each hypothesis arose. The same goes for the zero-strength case: it lies outside every theorem, and in the simulator it is the natural default. Proof and simulation are complementary in a way the slogan ``simulation explores, proof settles'' understates. Simulation also checks what proof is about.
-
-\paragraph{Open choices are theory.} The specification's open choices were written as implementation details. One of them turned out to decide whether the model's central learning prediction holds. A formalization that is silent on a point is silent in a way a simulation can't be: running the model forces a choice. The blind implementer, writing from prose, both made the choice and flagged what turns on it.
-
-\paragraph{Limitations.}
-\begin{itemize}
-  \item The theorems are qualitative or exact-probability results about the postulates. None is fitted to data, and none is yet tested against children's 3-digit addition.
-  \item The blind implementer was a language model. Its blindness rests on an instruction and on the audit of its tool calls, not on anything that enforces it.
-  \item The criterion and search length are fixed per trial, and the columns are added independently, with error-free carrying.
-\end{itemize}
-
-\paragraph{Next steps.}
+\paragraph{What the simulation found that the proofs did not.} Three findings remain open in the current library.
 \begin{enumerate}
-  \item Restate the vacuous predictions in terms of the features that are tested.
-  \item Define retrieval with zero total strength as exhausted.
-  \item Settle O2, and prove the learning sequence over many trials.
-  \item State ACT-R's declarative memory as a rival theory of the same single-digit data. ACT-R's tutorial model fits the 4-year-olds' answer distributions by partial matching, with no backup strategy, criterion or learning. The two theories can then be compared on the same theory-neutral statements, theorem by theorem. Strategy discovery (SCADS~\cite{shrager1998}) is a further candidate.
+  \item \textbf{Hypotheses unrealized in the tested conditions.} Five predictions (near misses within 200 or 20, round problems, and column facts) were vacuous in the simulation: their hypotheses never held in any of the nets EPAM learned across the simulation's random instances. Each needs a path that tests \emph{every} feature of a digit or column, and EPAM grows one test per confusion, so paths in these histories stayed short. This does not show that the hypotheses are unreachable. No impossibility theorem exists, and a long enough history of confusions on one digit could plausibly produce such paths. It shows that the theorems say little about the nets these learning histories produced. Proof alone did not reveal this; counting how often each hypothesis arose did. The distinction is between logical correctness and the model states that learning actually produces.
+  \item \textbf{A gap at zero strength.} With associations of total strength 0, sampling divides by zero, and a trial has total probability 0. The theorems avoid the case by assuming positive totals. The simulator, reading the prose, treats it as exhausted retrieval, which is the natural reading.
+  \item \textbf{An unstated assumption decides a predicted learning sequence.} The combined model suggests a sequence: a confident error, then, after discrimination, slow column work, then fluent correct retrieval. Whether it occurs depends on the initial associations of a newly discriminated problem, which the prose left open. With none, 40 of 48 discriminated problems followed the sequence. With only the correct answer, the column phase was skipped. With a copy of the neighbour's associations, the error was stated, strengthened and stated again: 7 of 44 problems were trapped, and 35 were still mixed at the end. The blind implementer flagged this dependence from the specification alone.
 \end{enumerate}
 
-\paragraph{Code.} \url{https://github.com/jeffshrager/CogLean}
+The simulation does not prove the formalization faithful to the intended theory. It is independent evidence that the formal model behaves as its prose describes, and it found where the formal model says too little. Three standards are involved: logical correctness (Lean), behavior in the states learning produces (simulation), and empirical adequacy (data about people), which neither addresses.
+
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{What this example shows}
+\label{sec:program}
+
+The companion paper places CogLean among earlier formal work on cognitive theory and relative to cognitive architectures \citep{shrager2026coglean}; we do not repeat that here. What this example adds is a demonstration that the combination it describes works on a task of some size: mechanisms formalized independently in a common environment; general theorems quantified over arbitrary representations and parameter settings; results transferred through instantiation and proved bridges; compositional deductions from independently established results; theory-neutral phenomenon predicates; results for classes of memory mechanisms satisfying common laws, with proofs of which families satisfy them; and concrete settings at which model families provably differ. It does not show the weakest assumptions sufficient for confident errors: the laws of Section~\ref{sec:classes} are shown sufficient, not necessary. Nor does it establish general equivalence or divergence among architectures, rather than counterexamples at settings.
+
+\subsection{What the approach bought}
+
+The examples above show four kinds of gain, of different weight. Some results are \emph{library facts}, such as the bridge and the well-formedness of the composed distributions: unglamorous, but they are what lets theorems transfer. Some are \emph{compositional deductions}, true at every setting: whole-problem errors do not depend on the solver. Some are \emph{conditional}, and the conditions are where the science is: confident errors need confusion and sharp associations, and the proofs say exactly which premise a failed test would implicate. And some are \emph{clarifications}: the ambiguity in the DOA chapter's claim about peaking, the theorem hypotheses that learning did not realize, and the unstated assumption behind the predicted learning sequence. None of these is yet an empirical result about people.
+
+Proof and simulation were complementary here, in a way the slogan ``simulation explores, proof settles'' understates. The simulation checked what the proofs are \emph{about}: whether their hypotheses arise, and whether the definitions say what the prose says.
+
+\subsection{Limitations}
+
+\begin{itemize}
+  \item The associative strengths in the worked example are chosen, not derived from experience. Siegler and Shrager's priors came from a counting process. Grounding these in learning histories is open.
+  \item The strongest results depend on sharp associations and on particular recognition confusions. Confusions are derived for learned nets; sharpness is not.
+  \item Single-digit DOA assumes that a representation with the right number of objects is available for elaboration and counting. As the column process of a multi-digit adder, its fallback to fingers and counting is implausible: by then single-digit facts are retrieved. The fallback should be a parameter of the column process; the general theorems do not depend on it.
+  \item ACT-R's memory is represented by its retrieval rule, without retrieval as use: memory changes when an item is studied, not when it is retrieved during a trial. Every ACT-R value here, including Tables~\ref{tab:memories} and~\ref{tab:shared} and the counterexample to the pattern, holds for that version. Full ACT-R, in which each retrieval strengthens what it retrieves, would give different values, and possibly different theorems.
+  \item Carrying is error-free in the full procedure, and columns are added independently.
+  \item Scalability is a serious question. CogLean uses exact rational distributions over finite outcome spaces. Continuous representations, large state spaces and neural models will need different techniques, and exact evaluation already required a merged evaluator here.
+  \item Three findings of the simulation remain open: hypotheses unrealized in the tested learning histories, the zero-strength gap, and the initial associations of a newly discriminated problem.
+  \item CogLib's distributions are rational-weighted lists; the type does not enforce nonnegative weights. Most library theorems are algebraic identities that hold regardless, but reading them as probabilities needs nonnegativity. It is proved here for the integrated model, given nonnegative strengths and rates, but not yet across the whole library.
+\end{itemize}
+
+\subsection{Future work}
+
+Natural next steps:
+\begin{itemize}
+  \item derive associative distributions from learning histories, so that sharpness becomes a theorem;
+  \item add feedback-driven learning across whole trials, so that the predicted learning sequence can be proved;
+  \item restate the vacuous predictions in terms of the features a net actually tests, or prove when learning can realize their hypotheses;
+  \item generalize the retriever interface, so that more memories can be swapped in, and so that retrieval can change memory (ACT-R's retrieval as use), with the memory's state carried through the solver;
+  \item compose theories in other domains.
+\end{itemize}
+The library already contains early work on the last of these: conceptual combination, semantic memory and view application, on a shared semantic-network representation.
+
+The companion paper describes directions for the library as a whole, including proof-guided model construction \citep{shrager2026coglean}.
+
+\subsection{Conclusion}
+
+The question was whether theories represented in a common formal library can be composed to yield meaningful consequences that would otherwise require building a new model from scratch. In one case the answer is yes. EPAM's recognition, DOA's retrieval and strategy choice, and a decision-cycle problem solver, each formalized on its own, compose into a model of three-digit addition with no answer supplied, and its consequences are proved largely by reusing the components' theorems. The more important results are not the model's numbers but the statements above them: a phenomenon defined apart from any mechanism, a theorem relating it to recognition and retrieval for any task and representation, and a theorem establishing it for every memory that satisfies three laws. The multi-digit model is a preliminary demonstration of method, not a proposed theory of arithmetic. The aspiration is a cumulative, machine-checked mathematical science of cognitive theories; one example does not establish that, but it shows that the approach can produce results of the right kind.
+
+What accumulates is explanation. In this one example, a phenomenon has more than one explanation (whole-route and column-route errors; confident errors by composition and by laws), a mechanism takes part in explaining several phenomena, and the explanations differ in observations that could tell them apart, such as error signatures and backup use on confused problems. Because the explanations are proofs about the program that runs, they stay aligned with the model as both change.
+
+\paragraph{Code.} All definitions and theorems are in the CogLean repository \citep{coglean}, \url{https://github.com/jeffshrager/CogLean}. Every theorem is fully proved, with no \code{sorry}, and depends only on Lean's standard axioms.
 
 \bibliographystyle{unsrtnat}
 \bibliography{refs}
 
 \appendix
-\section{The prose specification}
-\label{app:spec}
+\section{Index of results}
+\label{app:index}
 
-This is the specification given to the blind implementer (Section~\ref{sec:blind}), verbatim except for layout: its sections 1--10 are numbered A.1--A.10 here, and references in it to ``section $N$'' mean A.$N$.
+\begin{table}[h]
+\centering
+\small
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.36\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Claim & Lean name (file) \\
+\midrule
+Discrimination learning preserves prior recognition & \lean{learn\_preserves} (\code{CogLib/Process/DiscriminationLearning}) \\
+A confusion agrees on every tested feature & \lean{confusion\_agrees\_on\_path} (\code{CogLib/Memory/DiscriminationNet}) \\
+Learned nets recognize each image as itself & \lean{learnAll\_clean} (\code{CogLib/Process/DiscriminationLearning}) \\
+DOA retrieval use, error share, backup independence & \lean{SC.retrieval\_prob}, \lean{retrieval\_error\_share}, \lean{retrieval\_independent\_of\_backup} \\
+Counting errors independent of associations & \lean{SC.counting\_error\_share} \\
+Peaking never raises retrieval errors; but can raise overt strategy use & \lean{SC.peaking\_lowers\_retrieval\_errors}; \lean{SC.peaking\_can\_raise\_overt\_use} \\
+Learning never raises backup use above the criterion; can below it, or with renormalization & \lean{reach\_boost}, \lean{exhausted\_boost}; \lean{SC.correct\_strengthening\_never\_raises\_backup}, \lean{SC.dominant\_strengthening\_never\_raises\_backup}; \lean{SC.strengthening\_below\_criterion\_can\_raise\_backup}, \lean{SC.normalized\_strengthening\_can\_raise\_backup} \\
+The phenomena: confusion-error pattern; confident errors with a bound & \lean{ConfusionErrorPattern}, \lean{ConfidentErrors} (\code{CogLib/Phenomena/ConfusionErrors}) \\
+Confident errors, any task; with the rate as bound & \lean{RR.confident\_errors}, \lean{RR.confident\_errors\_rate} (\code{CogLib/Process/RecognizeRetrieve}) \\
+Confident errors from laws of memory & \lean{RR.confident\_errors\_of\_laws} \\
+Solver equals the column procedure & \lean{Solver.bridge} (\code{MultiDigit/Solver}) \\
+A column error is a DOA error in place & \lean{MD.column\_error\_is\_doa\_error} (\code{MultiDigit/Columns}) \\
+Integrated: solver is the column backup; mass 1; nonnegative weights & \lean{solverBackup\_eq\_columns}, \lean{mass\_solverBackup}, \lean{nonneg\_solverBackup}, \lean{nonneg\_itrial} (\code{MultiDigit/Integrated}) \\
+Integrated: rate of solver use, and its bound & \lean{integrated\_backup\_rate}, \lean{integrated\_backup\_le} \\
+Integrated: whole-problem errors independent of solver & \lean{whole\_independent\_of\_solver} \\
+Integrated: column route factored & \lean{columnsSuch\_prob} \\
+One memory: column fact is DOA under self-recognition; reduction to the integrated model & \lean{memFact\_self}, \lean{strial\_reduces}, \lean{strial\_net\_reduces} (\code{MultiDigit/SharedMemory}) \\
+One memory: confident errors on digit pairs; practice undisturbed given learned pairs & \lean{column\_confident\_errors}, \lean{shared\_learning\_preserves\_trial} \\
+One memory: values at the setting; ACT-R control & \lean{setting\_epam\_values}, \lean{setting\_epam\_solver}, \lean{setting\_00\_not\_5}, \lean{setting\_act\_pairs}, \lean{setting\_act\_values}; \lean{setting\_act\_control} \\
+Integrated: confident errors; with a bound; two sources & \lean{integrated\_confident\_errors}, \lean{integrated\_confident\_errors\_le}, \lean{errors\_two\_sources} \\
+Integrated: solver error is a DOA error (other columns exact); exact facts sufficient, not necessary & \lean{solver\_error\_is\_doa\_error}, \lean{solver\_exact\_of\_exact}, \lean{compensating\_errors} \\
+Integrated: values at the setting (EPAM; ACT-R) & \lean{setting\_routes}, \lean{setting\_solver\_x}, \lean{setting\_overall\_x}, \lean{setting\_overall\_q1}, \lean{setting\_practiced\_errors}, \lean{setting\_valid}, \lean{setting\_confident\_errors\_bound}; \lean{setting\_actr\_x}, \lean{setting\_actr\_not\_pattern} \\
+ACT-R: graded confusion; interference & \lean{act\_values}, \lean{act\_interference} (\code{MultiDigit/ExampleACTR}) \\
+EPAM: practice never disturbed & \lean{MD.learning\_preserves\_trial} \\
+Memory laws: EPAM has, ACT-R never has & \lean{Matrix.Discrimination.*}, \lean{Matrix.Activation.never\_*} (\code{CogMatrix}) \\
+Merged evaluation is the same distribution & \lean{SC.same\_trialMerged}, \lean{same\_fastBackup} \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
-{\small\sloppy
-\input{spec}
-}
+\section{The illustrative setting and exact values}
+\label{app:setting}
+
+\paragraph{The setting.} The encoding codes each digit of each addend in four bits. The net is learned by EPAM from $100+100$ and $100+200$, scanning hundreds digits first, so it tests only the bit where those two problems differ. The whole-problem associations give strength $.90$ to each familiar problem's correct sum and $.01$ to other answers, with criterion $.50$ and search length 1. Every digit pair has the same single-digit associations: $4/5$ on its sum, $3/25$ on the next number in the counting sequence, and $1/100$ on each other answer from 0 to 19. The single-digit criterion is $1/10$, the search length 1, and finger elaboration, skipping and double-counting are each $1/20$. ACT-R's parameters are a mismatch penalty $\mu = 1/2$ over 24 features and a failure weight $\theta = 1/10$, with decay 1 and temperature 1 so that probabilities stay rational (\code{CogLib/Memory/Activation.lean}).
+
+\paragraph{EPAM.} $150+100$ is answered 200 by whole-problem retrieval with probability $45/46$ and reaches the solver with probability $1/46$. The solver alone answers 250 with probability $\approx .656$. Its main errors are 260, 350 and 251, each $\approx .1$: a tens error, a hundreds error (the counting-sequence neighbour of $1+1$) and a units error. So $150+100$ is answered correctly with probability $\approx .0143$ (\lean{setting\_routes}, \lean{setting\_solver\_x}, \lean{setting\_overall\_x}), and the familiar $100+100$ with probability $\approx .993$. The model has \lean{ConfidentErrors} with bound $1/46$ (\lean{setting\_confident\_errors\_bound}).
+
+\paragraph{ACT-R.} With the confusion graded, $150+100$ can retrieve either familiar problem, or fail. It reaches the solver far more often and is answered correctly about a quarter of the time. ACT-R also predicts interference: studying $100+300$ roughly doubles the retrieval errors on the practiced $100+100$ (\lean{act\_interference}), and raises its overall errors from about a third to about three fifths. EPAM's are unchanged (\lean{MD.learning\_preserves\_trial}).
+
+\paragraph{One memory.} The memory first studies $0+0$, $5+0$ and $1+1$, then the two problems. EPAM's net recognizes all five as themselves, and every value is the integrated model's (\lean{setting\_epam\_values}). ACT-R's memory confuses digit pairs: $0+0$ calls up $5+0$ with probability $15/197$. Two things change at once for ACT-R, the memory holds three more items and the solver consults it, and a control column separates them. With the extra items but the separate table, correct answers to $150+100$ rise slightly ($.267$, against $.238$), since more problems reach an accurate solver. Using the memory inside the solver lowers them: the solver's accuracy when invoked falls from $.656$ to $.385$, correct answers to $.157$, and errors on $100+100$ rise to $.386$. Part of ACT-R's loss comes from the fallback to finger counting, which a child doing three-digit addition would not use.
+
+These numbers are exact consequences of the setting. They are \emph{not} fitted to children's data and are not predictions about children. (Computing them needed merged evaluators, proved to be the same distributions as the model, \lean{SC.same\_trialMerged}: written out, counting $k$ objects lists $3^k$ outcomes.)
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}Xcc@{}}
+\toprule
+\multicolumn{3}{@{}l}{\textbf{A. Separate column-fact table.} Memory holds $100+100$, $100+200$; columns use DOA's own table} \\
+\midrule
+& EPAM net & ACT-R memory \\
+\midrule
+$150+100$ retrieves $100+100$ & certainly & with probability $10/23$ \\
+$150+100$ answered 200 by whole-problem retrieval & $45/46$ & $225/529 \approx .43$ \\
+$150+100$ answered 300 (taken for $100+200$) & $0$ & $225/1058 \approx .21$ \\
+$150+100$: solver invoked & $1/46 \approx .022$ & $383/1058 \approx .36$ \\
+$150+100$: solver correct, \emph{given} invoked & $\approx .656$ & $\approx .656$ \\
+$150+100$ answered correctly (250) overall, all via the solver & $\approx .014$ & $\approx .238$ \\
+\midrule
+practiced $100+100$: errors by whole-problem retrieval & $0$ & $225/782 \approx .29$ \\
+practiced $100+100$: errors overall & $\approx .0073$ & $\approx .334$ \\
+after also studying $100+300$: whole-problem retrieval errors & $0$ & $3375/5842 \approx .58$ \\
+after also studying $100+300$: overall & $\approx .0073$ (unchanged) & $\approx .616$ \\
+\midrule
+for every setting, with this solver & confident-error theorem applies; & its hypotheses never hold; \\
+& practice never disturbed & interference possible \\
+\bottomrule
+\end{tabularx}
+\caption{The integrated model with two memories, at one illustrative setting: the binary-coded encoding, both memories having studied $100+100$ and then $100+200$, the same associations, criterion $1/2$, search length 1, and the same solver, whose single-digit facts come from DOA's separate association table. ACT-R's parameters are a mismatch penalty $\mu = 1/2$ over 24 features and a failure weight $\theta = 1/10$. All values are exact and proved in Lean. ``Correct overall'' is the joint probability that the solver is invoked and is correct: the product of the two rows above it (only the solver ever gives 250). Rows about whole-problem retrieval do not depend on the backup (\lean{whole\_independent\_of\_solver}), so they are the same in \code{ExampleACTR.lean}, which uses an exact backup. Rows about answers overall use the integrated model (\lean{setting\_routes}, \lean{setting\_solver\_x}, \lean{setting\_actr\_x}, \lean{setting\_practiced\_errors}). EPAM's overall errors on $100+100$ are the solver's own; after studying $100+300$ they are unchanged, by \lean{MD.learning\_preserves\_trial}, which holds for every backup that learning leaves fixed, as this solver's table is. The last row states what holds at every setting for this configuration.}
+\label{tab:memories}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}Xccc@{}}
+\toprule
+\multicolumn{4}{@{}l}{\textbf{B. One memory.} Memory holds $0+0$, $5+0$, $1+1$, then $100+100$, $100+200$} \\
+\midrule
+& EPAM net & ACT-R, & ACT-R, \\
+& one memory & separate table & one memory \\
+\midrule
+$0+0$ answered 5 by the column process & $0$ & $0$ & $120/2167$ \\
+$150+100$ answered 200 by whole-problem retrieval & $45/46$ & $\approx .396$ & $\approx .396$ \\
+$150+100$: solver invoked & $1/46$ & $\approx .407$ & $\approx .407$ \\
+$150+100$: solver correct, \emph{given} invoked & $\approx .656$ & $\approx .656$ & $\approx .385$ \\
+$150+100$ answered correctly overall & $\approx .014$ & $\approx .267$ & $\approx .157$ \\
+practiced $100+100$: errors overall & $\approx .0073$ & $\approx .334$ & $\approx .386$ \\
+\midrule
+\multicolumn{4}{@{}l}{For every setting, EPAM: practice undisturbed, given that the problem and its digit pairs were learned.} \\
+\bottomrule
+\end{tabularx}
+\caption{The model with one memory for whole problems and column facts (\S\ref{sec:shared}). The memory first studies the three digit pairs that $150+100$ and $100+100$ need, then the two problems. The middle column is a control: ACT-R's memory holds the same five items, but the solver uses DOA's separate table, so the memory's contents are as in the last column and only the solver's use of the memory differs. Rows as in Table~\ref{tab:memories}; ``correct overall'' is again the product of the two rows above it. EPAM's values are those of Table~\ref{tab:memories}, by the reduction theorem (\lean{setting\_epam\_reduces}, \lean{setting\_epam\_values}, \lean{setting\_epam\_solver}, \lean{setting\_00\_not\_5}); ACT-R's are \lean{setting\_act\_control}, \lean{setting\_act\_pairs} and \lean{setting\_act\_values}. ACT-R appears without retrieval as use. The last row is \lean{shared\_learning\_preserves\_trial}; without its condition on the digit pairs, noninterference is not proved for the shared model.}
+\label{tab:shared}
+\end{table}
 
 \end{document}

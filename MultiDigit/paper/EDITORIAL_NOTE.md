@@ -2,7 +2,7 @@
 
 The draft is `paper.tex` (build with `make`). It follows `notes/20261031_paper_drafting_instructions.md`.
 
-It is written fresh rather than as an edit of `MultiDigit/paper/paper.tex`, which is untouched. Some passages are carried over and revised: the EPAM and DOA summaries, and the account of the blind simulation. Every number in it was checked against the current Lean files on 2026-10-31.
+It is written fresh rather than as an edit of `MultiDigit/paper-old/paper.tex`, which is untouched. Some passages are carried over and revised: the EPAM and DOA summaries, and the account of the blind simulation. Every number in it was checked against the current Lean files on 2026-10-31.
 
 ## Revision of 2026-10-31 (focused review)
 

@@ -1,9 +1,11 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.22 (TeX Live 2021) (preloaded format=pdflatex 2021.4.3)  5 NOV 2026 14:34
+This is pdfTeX, Version 3.141592653-2.6-1.40.22 (TeX Live 2021) (preloaded format=pdflatex 2021.4.3)  15 DEC 2026 20:51
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
-**\def\withnotes{}\input{talk.tex}
- (./talk.tex
+**talk.tex
+(./talk.tex
+LaTeX2e <2020-10-01> patch level 4
+L3 programming layer <2021-02-18>
 (/usr/local/texlive/2021/texmf-dist/tex/latex/beamer/beamer.cls
 Document Class: beamer 2021/03/19 v3.62 A class for typesetting presentations
 (/usr/local/texlive/2021/texmf-dist/tex/latex/beamer/beamerbasemodes.sty
@@ -1016,8 +1018,8 @@ File: l3backend-pdftex.def 2021-03-18 L3 backend support: PDF output (pdfTeX)
 \l__color_backend_stack_int=\count356
 \l__pdf_internal_box=\box85
 )
-(./talk-notes.aux)
-\openout1 = `talk-notes.aux'.
+(./talk.aux)
+\openout1 = `talk.aux'.
 
 LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 15.
 LaTeX Font Info:    ... okay on input line 15.
@@ -1111,9 +1113,9 @@ Package: gettitlestring 2019/12/15 v1.6 Cleanup title references (HO)
 LaTeX Info: Redefining \ref on input line 15.
 LaTeX Info: Redefining \pageref on input line 15.
 LaTeX Info: Redefining \nameref on input line 15.
- (./talk-notes.out) (./talk-notes.out)
+ (./talk.out) (./talk.out)
 \@outlinefile=\write6
-\openout6 = `talk-notes.out'.
+\openout6 = `talk.out'.
 
 LaTeX Font Info:    Overwriting symbol font `operators' in version `normal'
 (Font)                  OT1/lmr/m/n --> OT1/cmss/m/n on input line 15.
@@ -1185,25 +1187,19 @@ Dictionary: translator-numbers-dictionary, Language: English
 (/usr/local/texlive/2021/texmf-dist/tex/latex/translator/translator-theorem-dic
 tionary-English.dict
 Dictionary: translator-theorem-dictionary, Language: English 
-) (./talk-notes.nav)
+) (./talk.nav)
 LaTeX Font Info:    Font shape `T1/lmss/bx/it' in size <54> not available
 (Font)              Font shape `T1/lmss/bx/sl' tried instead on input line 22.
  [1
 
-{/usr/local/texlive/2021/texmf-var/fonts/map/pdftex/updmap/pdftex.map}] [2
-
-]
+{/usr/local/texlive/2021/texmf-var/fonts/map/pdftex/updmap/pdftex.map}]
 LaTeX Font Info:    Font shape `T1/lmss/m/it' in size <10.95> not available
 (Font)              Font shape `T1/lmss/m/sl' tried instead on input line 58.
 LaTeX Font Info:    Font shape `T1/lmss/m/it' in size <10> not available
 (Font)              Font shape `T1/lmss/m/sl' tried instead on input line 58.
- [3
+ [2
 
-] [4
-
-] [5
-
-] [6
+] [3
 
 ]
 LaTeX Font Info:    Trying to load font information for OT1+lmss on input line 
@@ -1252,26 +1248,16 @@ LaTeX Font Info:    Font shape `T1/lmss/m/it' in size <8> not available
 (Font)              Font shape `T1/lmss/m/sl' tried instead on input line 78.
 LaTeX Font Info:    Font shape `T1/lmss/m/it' in size <6> not available
 (Font)              Font shape `T1/lmss/m/sl' tried instead on input line 78.
- [7
+ [4
 
-] [8
+] [5
 
 ]
-[9
+[6
 
-] [10
+] [7
 
-] [11
-
-] [12
-
-] [13
-
-] [14
-
-] [15
-
-] [16
+] [8
 
 ]
 LaTeX Font Info:    External font `lmex10' loaded for size
@@ -1282,19 +1268,14 @@ LaTeX Font Info:    Font shape `T1/lmss/m/it' in size <9> not available
 (Font)              Font shape `T1/lmss/m/sl' tried instead on input line 165.
 LaTeX Font Info:    Font shape `T1/lmss/m/it' in size <5> not available
 (Font)              Font shape `T1/lmss/m/sl' tried instead on input line 165.
- [17
+ [9
 
-] [18
-
-] [19
-
-] [20
+] [10
 
 ]
 LaTeX Font Info:    Trying to load font information for T1+lmtt on input line 2
 02.
-
-(/usr/local/texlive/2021/texmf-dist/tex/latex/lm/t1lmtt.fd
+ (/usr/local/texlive/2021/texmf-dist/tex/latex/lm/t1lmtt.fd
 File: t1lmtt.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
 )
 LaTeX Font Info:    External font `lmex10' loaded for size
@@ -1303,19 +1284,45 @@ LaTeX Font Info:    External font `lmex10' loaded for size
 (Font)              <7> on input line 202.
 LaTeX Font Info:    Font shape `T1/lmss/m/it' in size <7> not available
 (Font)              Font shape `T1/lmss/m/sl' tried instead on input line 202.
- [21
-
-] [22
+ [11
 
 ]
-\openout4 = `talk-notes.vrb'.
+\openout4 = `talk.vrb'.
 
-
-(./talk-notes.vrb)
+ (./talk.vrb)
 Overfull \vbox (8.96538pt too high) detected at line 230
  []
 
-[23
+[12
+
+] [13
+
+] [14
+
+] [15
+
+] [16
+
+] [17
+
+] [18
+
+] [19
+
+]
+\openout4 = `talk.vrb'.
+
+ (./talk.vrb) [20
+
+]
+\openout4 = `talk.vrb'.
+
+ (./talk.vrb) [21
+
+]
+[22
+
+] [23
 
 ] [24
 
@@ -1331,97 +1338,28 @@ Overfull \vbox (8.96538pt too high) detected at line 230
 
 ] [30
 
-] [31
-
-] [32
-
-] [33
-
-] [34
-
-] [35
-
-] [36
-
-] [37
-
-]
-[38
-
-]
-\openout4 = `talk-notes.vrb'.
-
- (./talk-notes.vrb) [39
-
-] [40
-
-]
-\openout4 = `talk-notes.vrb'.
-
- (./talk-notes.vrb) [41
-
-] [42
-
-] [43
-
-] [44
-
-]
-[45
-
-] [46
-
-] [47
-
-] [48
-
-] [49
-
-] [50
-
-] [51
-
-] [52
-
-] [53
-
-] [54
-
-] [55
-
-] [56
-
-] [57
-
-] [58
-
-] [59
-
-]
-[60
-
 ]
 \tf@nav=\write7
-\openout7 = `talk-notes.nav'.
+\openout7 = `talk.nav'.
 
 \tf@toc=\write8
-\openout8 = `talk-notes.toc'.
+\openout8 = `talk.toc'.
 
 \tf@snm=\write9
-\openout9 = `talk-notes.snm'.
+\openout9 = `talk.snm'.
 
- (./talk-notes.aux)
-Package rerunfilecheck Info: File `talk-notes.out' has not changed.
+ (./talk.aux)
+Package rerunfilecheck Info: File `talk.out' has not changed.
 (rerunfilecheck)             Checksum: D41D8CD98F00B204E9800998ECF8427E;0.
  ) 
 Here is how much of TeX's memory you used:
- 26132 strings out of 478994
- 498935 string characters out of 5858185
- 794002 words of memory out of 5000000
- 42905 multiletter control sequences out of 15000+600000
+ 26034 strings out of 478994
+ 497290 string characters out of 5858185
+ 792515 words of memory out of 5000000
+ 42868 multiletter control sequences out of 15000+600000
  502757 words of font info for 96 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
- 135i,11n,135p,1177b,855s stack positions out of 5000i,500n,10000p,200000b,80000s
+ 131i,11n,132p,1153b,855s stack positions out of 5000i,500n,10000p,200000b,80000s
 {/usr/local/texlive/2021/texmf-dist/fonts/enc/dvips/lm/lm-mathsy.enc}{/usr/lo
 cal/texlive/2021/texmf-dist/fonts/enc/dvips/lm/lm-mathit.enc}{/usr/local/texliv
 e/2021/texmf-dist/fonts/enc/dvips/lm/lm-ec.enc}{/usr/local/texlive/2021/texmf-d
@@ -1442,10 +1380,10 @@ xmf-dist/fonts/type1/public/lm/lmtt12.pfb></usr/local/texlive/2021/texmf-dist/f
 onts/type1/public/lm/lmtt8.pfb></usr/local/texlive/2021/texmf-dist/fonts/type1/
 public/lm/lmtt9.pfb></usr/local/texlive/2021/texmf-dist/fonts/type1/public/amsf
 onts/symbols/msam10.pfb>
-Output written on talk-notes.pdf (60 pages, 416020 bytes).
+Output written on talk.pdf (30 pages, 351053 bytes).
 PDF statistics:
- 472 PDF objects out of 1000 (max. 8388607)
- 382 compressed objects within 4 object streams
- 121 named destinations out of 1000 (max. 500000)
+ 271 PDF objects out of 1000 (max. 8388607)
+ 212 compressed objects within 3 object streams
+ 61 named destinations out of 1000 (max. 500000)
  43 words of extra memory for PDF output out of 10000 (max. 10000000)
 

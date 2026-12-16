@@ -78,7 +78,7 @@ Mark Steiner.
 \bibitem[Shrager(2026{\natexlab{a}})]{shrager2026multidigit}
 Jeff Shrager.
 \newblock Composing cognitive theories in {CogLean}: Multi-digit addition.
-\newblock Draft for comment, \texttt{papers/2026\_multidigit/} in the CogLean
+\newblock Draft for comment, \texttt{MultiDigit/paper/} in the CogLean
   repository, 2026{\natexlab{a}}.
 
 \bibitem[{The mathlib Community}(2020)]{mathlib2020}
@@ -272,8 +272,8 @@ Ernst~Moritz Hahn, Holger Hermanns, and Lijun Zhang.
 Jeff Shrager.
 \newblock Concept formation by view application: A second domain on shared
   foundations in {CogLean}.
-\newblock Draft for comment, \texttt{papers/2026-view-application/} in the
-  CogLean repository, 2026{\natexlab{c}}.
+\newblock Draft for comment, \texttt{ViewApplication/paper/} in the CogLean
+  repository, 2026{\natexlab{c}}.
 
 \bibitem[Shrager(2026{\natexlab{d}})]{shrager2026actr}
 Jeff Shrager.

@@ -1,6 +1,6 @@
 # Editorial note on the draft
 
-The draft is `paper.tex`, with an accompanying talk in `talk.tex`; `make` builds both. It is the second CogLean paper. It does not introduce CogLean, which the companion paper does (`../2026_multidigit/`). Its point is that the library carries over to a different domain: concept and theory formation by view application. It reuses CogLib's memory interface and laws, the confusion-error phenomenon, and the decision cycle. Every result cited was checked against the Lean source on 2026-11-01.
+The draft is `paper.tex`, with an accompanying talk in `talk.tex`; `make` builds both. It is the second CogLean paper. It does not introduce CogLean, which the companion paper does (`../../MultiDigit/paper/`). Its point is that the library carries over to a different domain: concept and theory formation by view application. It reuses CogLib's memory interface and laws, the confusion-error phenomenon, and the decision cycle. Every result cited was checked against the Lean source on 2026-11-01.
 
 ## Claims of novelty
 1. **A second domain for a general library.** CogLean is designed as a general library; arithmetic was only its first worked example. Device learning reuses general components that the arithmetic example also used, by citing their proofs:
