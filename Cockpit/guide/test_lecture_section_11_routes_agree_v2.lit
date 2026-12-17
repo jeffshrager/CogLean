@@ -1,0 +1,127 @@
+\begin{center}
+{\Large 11\quad The speed task: two routes to one answer}\\[1ex]
+{\itshape An experiment in literate Lean, after Knuth}
+\end{center}
+
+\noindent
+As a jet slows down to land, its wing has to change shape, several times, and each change is due at a particular speed. Those speeds are printed on a card. How does a pilot know how many of the changes are due by now?
+
+One way is to use memory. Remember the speeds on the card, read the airspeed off the dial, and count how many of the remembered speeds you have slowed below. The other way is to use your eyes. Before the descent, slide a little pointer, a \emph{bug}, to each of the card's speeds on the rim of the dial. From then on, just look at how many of the bugs the needle has dropped below. You need not remember any number, or even read one.
+
+Hutchins noticed that pilots do the second. We'd like to know that they are entitled to: that looking always gives the answer that remembering and comparing would have given.
+
+<<!The two routes to a call>>=
+import CogLib.Rep.Distribution
+namespace Cog.Cockpit.Literate
+
+<<What it means to make a call>>
+
+<<What we ask of a dial>>
+
+<<One bug>>
+
+<<The claim>>
+  <<The proof of the claim>>
+
+end Cog.Cockpit.Literate
+@
+
+\subsection*{Making a call}
+
+Both routes do the same thing at bottom. There are some marks, there is a reading, and we count the marks that the reading is below. What differs is what the marks and the reading \emph{are}. In one case they are speeds, held in the head. In the other they are places on a dial, out in the world.
+
+<<What it means to make a call>>=
+def how_many_marks_are_above (reading : Nat) (marks : List Nat) : Nat :=
+  marks.countP fun mark => decide (reading < mark)
+
+def call_by_memory (remembered_speeds : List Nat) (airspeed : Nat) : Nat :=
+  how_many_marks_are_above airspeed remembered_speeds
+
+def call_by_eye (places_of_bugs : List Nat) (place_of_needle : Nat) : Nat :=
+  how_many_marks_are_above place_of_needle places_of_bugs
+@
+
+|countP| counts the members of a list that pass a test, and the test here is whether the reading is below the mark. On Hutchins's card the speeds are 227, 177, 152 and 128 knots. At 245 knots the count is zero, and nothing is due. At 170 it is two.
+
+\subsection*{The dial}
+
+A dial turns speeds into places, so for us it simply \emph{is} a function from speeds to places. We ask only one thing of it: a faster speed must be shown further along.
+
+<<What we ask of a dial>>=
+def faster_is_further_along (place_on_dial : Nat → Nat) : Prop :=
+  ∀ slower faster, slower < faster → place_on_dial slower < place_on_dial faster
+@
+
+Notice what we have \emph{not} asked. The marks on the dial needn't be evenly spaced. They can be crowded together at one end and spread out at the other, as long as they never go backwards.
+
+\subsection*{The claim}
+
+Now we can say it. Put the bugs at the places where the card's speeds fall on the dial, and let the needle stand at the place where the airspeed falls. Then the call by eye is the call by memory, for every such dial, every card, and every airspeed.
+
+<<The claim>>=
+theorem the_two_routes_agree
+    (place_on_dial : Nat → Nat)
+    (the_dial_is_good : faster_is_further_along place_on_dial)
+    (speeds_on_card : List Nat) (airspeed : Nat) :
+    call_by_eye (speeds_on_card.map place_on_dial) (place_on_dial airspeed)
+      = call_by_memory speeds_on_card airspeed := by
+@
+
+The left side of the equation is the pilot looking. |speeds_on_card.map place_on_dial| is the act of setting the bugs: it takes each speed on the card to its place. The right side is the pilot remembering. Only the right side mentions a speed that anyone has to keep in mind.
+
+Both pilots are perfect, and it's as well to say so. The one who looks has set the bugs exactly, and sees exactly which of them the needle is below. The one who remembers has every speed right, and reads the airspeed correctly. So the theorem doesn't say which route goes wrong more often. It says that they are two ways of doing the same computation, and that nothing is lost in principle by switching from one to the other. What happens when a device is misread, a bug is set wrong, or a speed is forgotten is the business of the other sections.
+
+\subsection*{The proof, given one fact about one bug}
+
+Each route is a count, and each bug adds one to the count or doesn't. Suppose we knew that the two routes agree about any \emph{single} bug. Then they would be counting the same things, and the counts would be equal. So let's suppose that we do know it, call the fact |the_needle_tells_the_truth|, and use it.
+
+<<The proof of the claim>>=
+~ theorem the_two_routes_agree ... := by
+simp only [call_by_eye, call_by_memory, how_many_marks_are_above,
+  List.countP_map, Function.comp_def,
+  the_needle_tells_the_truth place_on_dial the_dial_is_good airspeed]
+@
+
+|simp only| rewrites with the facts it is given, and no others, until the two sides are the same. The first line says what the two calls mean. The second is the pilot setting the bugs: setting them all and then testing each \emph{place} comes to the same thing as going down the card and testing the place of each \emph{speed}. The third is the call to our fact, once for every bug. We hand it the dial, the fact that the dial is good, and the airspeed. We don't hand it a bug, because we want it for all of them.
+
+\subsection*{One bug}
+
+Now we owe ourselves the fact. It says that the needle is below a bug exactly when the airspeed is below that bug's speed.
+
+<<One bug>>=
+theorem the_needle_tells_the_truth
+    (place_on_dial : Nat → Nat)
+    (the_dial_is_good : faster_is_further_along place_on_dial)
+    (airspeed bug_speed : Nat) :
+    place_on_dial airspeed < place_on_dial bug_speed ↔ airspeed < bug_speed := by
+  rcases Nat.lt_trichotomy airspeed bug_speed with
+    we_are_below_it | we_are_exactly_at_it | we_are_above_it
+  · have the_needle_is_below_the_bug :=
+      the_dial_is_good airspeed bug_speed we_are_below_it
+    exact iff_of_true the_needle_is_below_the_bug we_are_below_it
+  · rw [we_are_exactly_at_it]
+    exact iff_of_false
+      (Nat.lt_irrefl (place_on_dial bug_speed))
+      (Nat.lt_irrefl bug_speed)
+  · have the_needle_is_above_the_bug :=
+      the_dial_is_good bug_speed airspeed we_are_above_it
+    have the_needle_is_not_below_the_bug := Nat.lt_asymm the_needle_is_above_the_bug
+    have we_are_not_below_it := Nat.lt_asymm we_are_above_it
+    exact iff_of_false the_needle_is_not_below_the_bug we_are_not_below_it
+@
+
+Of any two speeds, the first is below the second, or exactly at it, or above it. That is the |rcases| line, and each dot takes one of the three. What we have to show each time is that two statements, one about the needle and one about the airspeed, stand or fall together. There are two ways to do it: show that both are true (|iff_of_true|), or show that both are false (|iff_of_false|).
+
+\emph{We are below it.} Then the bug's speed is the faster of the two, and a good dial shows it further along. So the needle is below the bug, as it should be. That is what |the_dial_is_good| gives us, when we hand it the slower speed, the faster speed, and the fact that the one is below the other. Both statements are true.
+
+\emph{We are exactly at it.} One speed has one place, so the needle points straight at the bug. The |rw| line puts the bug's speed in place of the airspeed, which are now the same thing. And nothing is below itself (|Nat.lt_irrefl|), neither a place nor a speed. Both statements are false.
+
+\emph{We are above it.} This is where the dial could have let us down, by making us \emph{look} as though we were below the bug when we aren't. But now the airspeed is the faster of the two, so the two speeds change places when we call on |the_dial_is_good|. This time the needle is further along than the bug. If one thing is above another, it can't also be below it (|Nat.lt_asymm|), and that goes for the needle and for the airspeed. Both statements are false again.
+
+And that is all. The pilot who looks gets the answer that the pilot who remembers would have got, and has had to remember nothing to get it. The proof shows exactly what this rests on. The numbers played no part, and neither did the spacing of the marks. All that was ever used is that the dial never runs backwards.
+
+\subsection*{The whole thing}
+
+<<*>>
+
+\bigskip\noindent{\footnotesize The program above is assembled from the same source as the excerpts, and has been checked by Lean. So has the fact that it proves the theorem called \code{routes\_agree} in \code{Cockpit/SpeedTask.lean}. The definitions differ only in their names. The proof has been rearranged, with the fact about one bug made into a theorem of its own.}
