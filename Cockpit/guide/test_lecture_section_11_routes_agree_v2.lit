@@ -61,11 +61,13 @@ Now we can say it. Put the bugs at the places where the card's speeds fall on th
 <<The claim>>=
 theorem the_two_routes_agree
     (place_on_dial : Nat → Nat)
-    (the_dial_is_good : faster_is_further_along place_on_dial)
+    (h_the_dial_is_good : faster_is_further_along place_on_dial)
     (speeds_on_card : List Nat) (airspeed : Nat) :
     call_by_eye (speeds_on_card.map place_on_dial) (place_on_dial airspeed)
       = call_by_memory speeds_on_card airspeed := by
 @
+
+The |h_| in |h_the_dial_is_good| marks a hypothesis. It is something that we are assuming, however true its name may sound. Facts that we have proved go without the |h_|.
 
 The left side of the equation is the pilot looking. |speeds_on_card.map place_on_dial| is the act of setting the bugs: it takes each speed on the card to its place. The right side is the pilot remembering. Only the right side mentions a speed that anyone has to keep in mind.
 
@@ -79,7 +81,7 @@ Each route is a count, and each bug adds one to the count or doesn't. Suppose we
 ~ theorem the_two_routes_agree ... := by
 simp only [call_by_eye, call_by_memory, how_many_marks_are_above,
   List.countP_map, Function.comp_def,
-  the_needle_tells_the_truth place_on_dial the_dial_is_good airspeed]
+  the_needle_tells_the_truth place_on_dial h_the_dial_is_good airspeed]
 @
 
 |simp only| rewrites with the facts it is given, and no others, until the two sides are the same. The first line says what the two calls mean. The second is the pilot setting the bugs: setting them all and then testing each \emph{place} comes to the same thing as going down the card and testing the place of each \emph{speed}. The third is the call to our fact, once for every bug. We hand it the dial, the fact that the dial is good, and the airspeed. We don't hand it a bug, because we want it for all of them.
@@ -91,32 +93,32 @@ Now we owe ourselves the fact. It says that the needle is below a bug exactly wh
 <<One bug>>=
 theorem the_needle_tells_the_truth
     (place_on_dial : Nat → Nat)
-    (the_dial_is_good : faster_is_further_along place_on_dial)
+    (h_the_dial_is_good : faster_is_further_along place_on_dial)
     (airspeed bug_speed : Nat) :
     place_on_dial airspeed < place_on_dial bug_speed ↔ airspeed < bug_speed := by
   rcases Nat.lt_trichotomy airspeed bug_speed with
-    we_are_below_it | we_are_exactly_at_it | we_are_above_it
+    h_we_are_below_it | h_we_are_exactly_at_it | h_we_are_above_it
   · have the_needle_is_below_the_bug :=
-      the_dial_is_good airspeed bug_speed we_are_below_it
-    exact iff_of_true the_needle_is_below_the_bug we_are_below_it
-  · rw [we_are_exactly_at_it]
+      h_the_dial_is_good airspeed bug_speed h_we_are_below_it
+    exact iff_of_true the_needle_is_below_the_bug h_we_are_below_it
+  · rw [h_we_are_exactly_at_it]
     exact iff_of_false
       (Nat.lt_irrefl (place_on_dial bug_speed))
       (Nat.lt_irrefl bug_speed)
   · have the_needle_is_above_the_bug :=
-      the_dial_is_good bug_speed airspeed we_are_above_it
+      h_the_dial_is_good bug_speed airspeed h_we_are_above_it
     have the_needle_is_not_below_the_bug := Nat.lt_asymm the_needle_is_above_the_bug
-    have we_are_not_below_it := Nat.lt_asymm we_are_above_it
+    have we_are_not_below_it := Nat.lt_asymm h_we_are_above_it
     exact iff_of_false the_needle_is_not_below_the_bug we_are_not_below_it
 @
 
 Of any two speeds, the first is below the second, or exactly at it, or above it. That is the |rcases| line, and each dot takes one of the three. What we have to show each time is that two statements, one about the needle and one about the airspeed, stand or fall together. There are two ways to do it: show that both are true (|iff_of_true|), or show that both are false (|iff_of_false|).
 
-\emph{We are below it.} Then the bug's speed is the faster of the two, and a good dial shows it further along. So the needle is below the bug, as it should be. That is what |the_dial_is_good| gives us, when we hand it the slower speed, the faster speed, and the fact that the one is below the other. Both statements are true.
+\emph{We are below it.} Then the bug's speed is the faster of the two, and a good dial shows it further along. So the needle is below the bug, as it should be. That is what |h_the_dial_is_good| gives us, when we hand it the slower speed, the faster speed, and the fact that the one is below the other. Both statements are true.
 
 \emph{We are exactly at it.} One speed has one place, so the needle points straight at the bug. The |rw| line puts the bug's speed in place of the airspeed, which are now the same thing. And nothing is below itself (|Nat.lt_irrefl|), neither a place nor a speed. Both statements are false.
 
-\emph{We are above it.} This is where the dial could have let us down, by making us \emph{look} as though we were below the bug when we aren't. But now the airspeed is the faster of the two, so the two speeds change places when we call on |the_dial_is_good|. This time the needle is further along than the bug. If one thing is above another, it can't also be below it (|Nat.lt_asymm|), and that goes for the needle and for the airspeed. Both statements are false again.
+\emph{We are above it.} This is where the dial could have let us down, by making us \emph{look} as though we were below the bug when we aren't. But now the airspeed is the faster of the two, so the two speeds change places when we call on |h_the_dial_is_good|. This time the needle is further along than the bug. If one thing is above another, it can't also be below it (|Nat.lt_asymm|), and that goes for the needle and for the airspeed. Both statements are false again.
 
 And that is all. The pilot who looks gets the answer that the pilot who remembers would have got, and has had to remember nothing to get it. The proof shows exactly what this rests on. The numbers played no part, and neither did the spacing of the marks. All that was ever used is that the dial never runs backwards.
 
