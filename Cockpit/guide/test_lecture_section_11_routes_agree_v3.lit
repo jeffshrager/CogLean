@@ -1,0 +1,225 @@
+\begin{center}
+{\Large 11\quad The speed task: two routes to one answer}\\[1ex]
+{\itshape An experiment in literate Lean, after Knuth}
+\end{center}
+
+\noindent
+As a jet slows down to land, its wing has to change shape, several times, and each change is due at a particular speed. Those speeds are printed on a card. How does a pilot know how many of the changes are due by now?
+
+One way is to use memory. Remember the speeds on the card, read the airspeed off the dial, and count how many of the remembered speeds you have slowed below. The other way is to use your eyes. Before the descent, slide a little pointer, a \emph{bug}, to each of the card's speeds on the rim of the dial. From then on, just look at how many of the bugs the needle has dropped below. You need not remember any number, or even read one.
+
+Hutchins noticed that pilots do the second. We'd like to know that they are entitled to: that looking always gives the answer that remembering and comparing would have given.
+
+<<!The two routes to a call>>=
+import CogLib.Rep.Distribution
+namespace Cog.Cockpit.Literate
+
+<<What it means to make a call>>
+
+<<What we ask of a dial>>
+
+<<One bug>>
+
+<<The claim>>
+  <<The proof of the claim>>
+
+<<The dial as seen>>
+
+<<The imperfect eye>>
+
+<<The imperfect memory>>
+
+end Cog.Cockpit.Literate
+@
+
+\subsection*{Making a call}
+
+Both routes do the same thing at bottom. There are some marks, there is a reading, and we count the marks that the reading is below. What differs is what the marks and the reading \emph{are}. In one case they are speeds, held in the head. In the other they are places on a dial, out in the world.
+
+<<What it means to make a call>>=
+def how_many_marks_are_above (reading : Nat) (marks : List Nat) : Nat :=
+  marks.countP (fun mark => decide (reading < mark))
+
+def call_by_memory (what_memory_returns : Nat → Nat)
+    (speeds_on_card : List Nat) (airspeed : Nat) : Nat :=
+  how_many_marks_are_above airspeed (speeds_on_card.map what_memory_returns)
+
+def call_by_eye (what_the_eye_sees : Nat → Nat)
+    (places_of_bugs : List Nat) (place_of_needle : Nat) : Nat :=
+  how_many_marks_are_above
+    (what_the_eye_sees place_of_needle) (places_of_bugs.map what_the_eye_sees)
+@
+
+The pilot who remembers doesn't work from the card, but from |what_memory_returns| when asked for each speed on it. The pilot who looks doesn't work from the places themselves, but from |what_the_eye_sees| of them, bugs and needle alike. For now these could be anything at all.
+
+|countP| counts the members of a list that pass a test, and the test here is whether the reading is below the mark. On Hutchins's card the speeds are 227, 177, 152 and 128 knots. At 245 knots the count is zero, and nothing is due. At 170 it is two.
+
+\subsection*{The dial}
+
+A dial turns speeds into places, so for us it simply \emph{is} a function from speeds to places. We ask only one thing of it: a faster speed must be shown further along.
+
+<<What we ask of a dial>>=
+def faster_is_further_along (place_on_dial : Nat → Nat) : Prop :=
+  ∀ slower faster, slower < faster → (place_on_dial slower) < (place_on_dial faster)
+@
+
+Notice what we have \emph{not} asked. The marks on the dial needn't be evenly spaced. They can be crowded together at one end and spread out at the other, as long as they never go backwards.
+
+\subsection*{The claim}
+
+Now we can say it. Put the bugs at the places where the card's speeds fall on the dial, and let the needle stand at the place where the airspeed falls. Then the call by eye is the call by memory, for every such dial, every card, and every airspeed.
+
+<<The claim>>=
+theorem the_two_routes_agree
+    (place_on_dial : Nat → Nat)
+    (h_the_dial_is_good : faster_is_further_along place_on_dial)
+    (what_the_eye_sees : Nat → Nat)
+    (x_the_eye_is_perfect : ∀ place, (what_the_eye_sees place) = place)
+    (what_memory_returns : Nat → Nat)
+    (x_the_memory_is_perfect : ∀ speed, (what_memory_returns speed) = speed)
+    (speeds_on_card : List Nat) (airspeed : Nat) :
+    (call_by_eye what_the_eye_sees
+        (speeds_on_card.map place_on_dial) (place_on_dial airspeed))
+      = (call_by_memory what_memory_returns speeds_on_card airspeed) := by
+@
+
+The left side of the equation is the pilot looking. |speeds_on_card.map place_on_dial| is the act of setting the bugs: it takes each speed on the card to its place. The right side is the pilot remembering.
+
+There are three assumptions here, and they are marked so that you can't miss them. An |h_| marks a \emph{hypothesis}, a condition that the argument needs. An |x_| marks an \emph{external} assumption, an idealization of the world that we know isn't strictly true. No eye is perfect, and neither is any memory. Both kinds are assumed, however true their names may sound. Facts that we have proved go without a prefix.
+
+So the theorem doesn't say which route goes wrong more often. It says that if neither goes wrong, they are two ways of doing the same computation.
+
+Two more idealizations are still buried in the way we have set things up, and so have no |x_| to warn you. The bugs are set exactly at the card's speeds, and the pilot who remembers reads the airspeed off the scale without error.
+
+\subsection*{The proof, given one fact about one bug}
+
+Each route is a count, and each bug adds one to the count or doesn't. Suppose we knew that the two routes agree about any \emph{single} bug. Then they would be counting the same things, and the counts would be equal. So let's suppose that we do know it, call the fact |the_needle_tells_the_truth|, and use it.
+
+<<The proof of the claim>>=
+~ theorem the_two_routes_agree ... := by
+simp only [call_by_eye, call_by_memory, how_many_marks_are_above,
+  x_the_eye_is_perfect, x_the_memory_is_perfect,
+  List.countP_map, Function.comp_def,
+  the_needle_tells_the_truth place_on_dial h_the_dial_is_good airspeed]
+@
+
+|simp only| rewrites with the facts it is given, and no others, until the two sides are the same. The first line says what the two calls mean. The second uses up the perfect eye and the perfect memory: what is seen is what is there, and what is remembered is what was on the card. The third is the pilot setting the bugs: setting them all and then testing each \emph{place} comes to the same thing as going down the card and testing the place of each \emph{speed}. The last is the call to our fact, once for every bug. We hand it the dial, the fact that the dial is good, and the airspeed. We don't hand it a bug, because we want it for all of them.
+
+\subsection*{One bug}
+
+Now we owe ourselves the fact. It says that the needle is below a bug exactly when the airspeed is below that bug's speed.
+
+<<One bug>>=
+theorem the_needle_tells_the_truth
+    (place_on_dial : Nat → Nat)
+    (h_the_dial_is_good : faster_is_further_along place_on_dial)
+    (airspeed bug_speed : Nat) :
+    (place_on_dial airspeed) < (place_on_dial bug_speed) ↔ airspeed < bug_speed := by
+  rcases Nat.lt_trichotomy airspeed bug_speed with
+    h_we_are_below_it | h_we_are_exactly_at_it | h_we_are_above_it
+  · have the_needle_is_below_the_bug :=
+      h_the_dial_is_good airspeed bug_speed h_we_are_below_it
+    exact iff_of_true the_needle_is_below_the_bug h_we_are_below_it
+  · rw [h_we_are_exactly_at_it]
+    exact iff_of_false
+      (Nat.lt_irrefl (place_on_dial bug_speed))
+      (Nat.lt_irrefl bug_speed)
+  · have the_needle_is_above_the_bug :=
+      h_the_dial_is_good bug_speed airspeed h_we_are_above_it
+    have the_needle_is_not_below_the_bug := Nat.lt_asymm the_needle_is_above_the_bug
+    have we_are_not_below_it := Nat.lt_asymm h_we_are_above_it
+    exact iff_of_false the_needle_is_not_below_the_bug we_are_not_below_it
+@
+
+Of any two speeds, the first is below the second, or exactly at it, or above it. That is the |rcases| line, and each dot takes one of the three. What we have to show each time is that two statements, one about the needle and one about the airspeed, stand or fall together. There are two ways to do it: show that both are true (|iff_of_true|), or show that both are false (|iff_of_false|).
+
+\emph{We are below it.} Then the bug's speed is the faster of the two, and a good dial shows it further along. So the needle is below the bug, as it should be. That is what |h_the_dial_is_good| gives us, when we hand it the slower speed, the faster speed, and the fact that the one is below the other. Both statements are true.
+
+\emph{We are exactly at it.} One speed has one place, so the needle points straight at the bug. The |rw| line puts the bug's speed in place of the airspeed, which are now the same thing. And nothing is below itself (|Nat.lt_irrefl|), neither a place nor a speed. Both statements are false.
+
+\emph{We are above it.} This is where the dial could have let us down, by making us \emph{look} as though we were below the bug when we aren't. But now the airspeed is the faster of the two, so the two speeds change places when we call on |h_the_dial_is_good|. This time the needle is further along than the bug. If one thing is above another, it can't also be below it (|Nat.lt_asymm|), and that goes for the needle and for the airspeed. Both statements are false again.
+
+That proves the claim. About the dial, all that was ever used is that it never runs backwards.
+
+\subsection*{How perfect does the eye have to be?}
+
+Now that the perfect eye is out in the open, we can ask whether we need it. Suppose that the eye is wrong about where everything is, perhaps because the pilot sits off to one side and sees the whole dial askew. But suppose that it keeps things in order: whatever is further along is still \emph{seen} as further along.
+
+Such an eye does to places just what a dial does to speeds. So put the two together, and think of the dial \emph{as seen}. It, too, is a good dial.
+
+<<The dial as seen>>=
+theorem the_dial_as_seen_is_good
+    (place_on_dial : Nat → Nat)
+    (h_the_dial_is_good : faster_is_further_along place_on_dial)
+    (what_the_eye_sees : Nat → Nat)
+    (x_the_eye_keeps_things_in_order :
+      ∀ nearer further, nearer < further →
+        (what_the_eye_sees nearer) < (what_the_eye_sees further)) :
+    faster_is_further_along (fun speed => what_the_eye_sees (place_on_dial speed)) := by
+  intro slower faster h_slower_is_slower
+  have the_places_are_in_order :=
+    h_the_dial_is_good slower faster h_slower_is_slower
+  exact x_the_eye_keeps_things_in_order
+    (place_on_dial slower) (place_on_dial faster) the_places_are_in_order
+@
+
+The dial puts the two places in order, and then the eye keeps them in order. That is the whole proof.
+
+But the fact that we proved about one bug holds for \emph{any} good dial. So we can call on it again, and hand it the dial as seen. The perfect eye drops out of the theorem, and the weaker assumption takes its place.
+
+<<The imperfect eye>>=
+theorem the_eye_need_not_be_perfect
+    (place_on_dial : Nat → Nat)
+    (h_the_dial_is_good : faster_is_further_along place_on_dial)
+    (what_the_eye_sees : Nat → Nat)
+    (x_the_eye_keeps_things_in_order :
+      ∀ nearer further, nearer < further →
+        (what_the_eye_sees nearer) < (what_the_eye_sees further))
+    (what_memory_returns : Nat → Nat)
+    (x_the_memory_is_perfect : ∀ speed, (what_memory_returns speed) = speed)
+    (speeds_on_card : List Nat) (airspeed : Nat) :
+    (call_by_eye what_the_eye_sees
+        (speeds_on_card.map place_on_dial) (place_on_dial airspeed))
+      = (call_by_memory what_memory_returns speeds_on_card airspeed) := by
+  have what_is_seen_tells_the_truth :=
+    the_needle_tells_the_truth
+      (fun speed => what_the_eye_sees (place_on_dial speed))
+      (the_dial_as_seen_is_good place_on_dial h_the_dial_is_good
+        what_the_eye_sees x_the_eye_keeps_things_in_order)
+      airspeed
+  simp only [call_by_eye, call_by_memory, how_many_marks_are_above,
+    x_the_memory_is_perfect,
+    List.countP_map, Function.comp_def,
+    what_is_seen_tells_the_truth]
+@
+
+\subsection*{And the memory?}
+
+Memory gets no such slack. Suppose it returns the wrong number for just one speed, whether or not it keeps the speeds in order. Then there is an airspeed at which the call is wrong, even with nothing else on the card.
+
+<<The imperfect memory>>=
+theorem memory_has_no_such_slack
+    (what_memory_returns : Nat → Nat) (bug_speed : Nat)
+    (h_memory_gets_it_wrong : (what_memory_returns bug_speed) ≠ bug_speed) :
+    ∃ airspeed,
+      (call_by_memory what_memory_returns [bug_speed] airspeed)
+        ≠ (how_many_marks_are_above airspeed [bug_speed]) := by
+  rcases Nat.lt_or_gt_of_ne h_memory_gets_it_wrong with
+    h_remembered_too_low | h_remembered_too_high
+  · exact ⟨what_memory_returns bug_speed, by
+      simp [call_by_memory, how_many_marks_are_above, h_remembered_too_low]⟩
+  · exact ⟨bug_speed, by
+      simp [call_by_memory, how_many_marks_are_above, h_remembered_too_high]⟩
+@
+
+If the speed is remembered as lower than it is, let the airplane slow to the \emph{remembered} speed. It is now below the true one, and a change is due, but memory says not yet. If it is remembered as higher than it is, let the airplane slow to the \emph{true} speed. No change is due yet, but memory says that one is. In each case Lean is handed the airspeed, and |simp| does the counting.
+
+So the two routes are not on the same footing after all. The eye compares places with places, seen by the same eye, and a distortion that they share does no harm. The memory compares a number from the head with a number from the dial, and nothing makes the errors in the one match the errors in the other. This has nothing to do with how often either goes wrong. It is a difference in what each can get away with.
+
+We shouldn't make too much of it. Our eye, however askew, sees the bugs and the needle alike, and never sees two different places as the same. A real eye is unsteady, and does have trouble when the needle is very near the bug. That is another |x_|, and this time it is inside |x_the_eye_keeps_things_in_order|.
+
+\subsection*{The whole thing}
+
+<<*>>
+
+\bigskip\noindent{\footnotesize The program above is assembled from the same source as the excerpts, and has been checked by Lean. So has the fact that \code{the\_two\_routes\_agree}, given a perfect eye and a perfect memory, yields the theorem called \code{routes\_agree} in \code{Cockpit/SpeedTask.lean}. The last three theorems are not in that file.}

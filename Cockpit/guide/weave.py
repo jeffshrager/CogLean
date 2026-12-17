@@ -70,15 +70,17 @@ keep = lambda t: "\\par\\medskip\\noindent\\begin{minipage}{\\linewidth}\n" + t 
 code = lambda m: r"\code{" + m[1].replace("_", r"\_\allowbreak{}") + "}"
 show = {"prose": lambda t: re.sub(r"\|([^|\n]+)\|", code, t),
         "piece": lambda c: keep(verb(in_place(c))),
-        "whole": lambda c: keep(verb(map(bold, tangle(c or root))))}
+        "whole": lambda c: verb(map(bold, tangle(c or root)))}  # may run over a page
 head = r"""\documentclass[11pt]{article}
 \usepackage[utf8]{inputenc}\usepackage[T1]{fontenc}\usepackage{lmodern}
-\usepackage[margin=1.1in]{geometry}\usepackage{amsmath,amssymb,xcolor,fvextra}
+\usepackage[margin=1in]{geometry}\usepackage{amsmath,amssymb,xcolor,fvextra}
 \DeclareUnicodeCharacter{2192}{\ensuremath{\to}}
 \DeclareUnicodeCharacter{2200}{\ensuremath{\forall}}
 \DeclareUnicodeCharacter{00B7}{\ensuremath{\cdot}}
 \fvset{fontsize=\small,frame=leftline,framesep=3mm,framerule=0.6pt,rulecolor=\color{gray!50}}
 \DeclareUnicodeCharacter{2194}{\ensuremath{\leftrightarrow}}
+\DeclareUnicodeCharacter{2260}{\ensuremath{\neq}}
+\DeclareUnicodeCharacter{2203}{\ensuremath{\exists}}
 \newcommand{\code}[1]{\texttt{#1}}
 \newcommand{\dim}[1]{\textcolor{gray}{#1}}
 \setlength{\parskip}{0.5ex}
