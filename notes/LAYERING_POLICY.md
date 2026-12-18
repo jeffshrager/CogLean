@@ -53,7 +53,7 @@ departures from this policy; it does not decide them.
 - A package requires only CogLib and the packages its `lakefile.toml` declares; there are no
   cycles.
 - Nothing requires `Sims/`.
-- Mathlib is required only by `ACTR/`. The `ACTR/` workspace may also hold application libraries that need the reals (so far `cockpit_real`, which requires `Cockpit`); nothing outside `ACTR/` imports them.
+- Mathlib is required only by `ACTR/` and by real-valued companion packages of a theory (so far `Cockpit/real/`, which requires `ACTR` and `Cockpit`). A companion is its own Lake package, so the theory package stays core-only; it shares ACTR's Mathlib download through `packagesDir`. Nothing imports a companion.
 
 ## Placement
 
@@ -73,4 +73,4 @@ departures from this policy; it does not decide them.
 ## Changes
 
 - 2026-11-05: first version.
-- 2026-12-18: the ACTR workspace may hold real-valued application libraries (`cockpit_real`).
+- 2026-12-18: real-valued companion packages (`Cockpit/real/`) may require Mathlib, sharing ACTR's copy.

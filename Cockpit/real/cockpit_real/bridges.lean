@@ -27,7 +27,7 @@ set_option autoImplicit false
 
 namespace cog.cockpit_real
 
-open Cog Cog.Act Cog.Cockpit Cog.ACTR cog.actr Filter Topology Dist
+open Cog Cog.Act Cog.Cockpit Cog.ACTR Filter Topology Dist
 
 /-- CogLib's parameters, read as ACT-R's with decay 1 and temperature 1. -/
 def at_decay_one

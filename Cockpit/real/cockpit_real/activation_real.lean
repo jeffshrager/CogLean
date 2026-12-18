@@ -17,7 +17,7 @@ Exponentiating, a chunk's weight is
 
 and a blank's weight is `θ = e^(τ/t)`. We take `θ` and `μ` as the parameters,
 so that no exponential appears in the definitions; at decay = temperature = 1
-the weights are CogLib's, and `cockpit_real/bridges.lean` proves that the
+the weights are CogLib's, and `bridges.lean` proves that the
 chances are too.
 
 * `recall_fades_at_every_decay`: left alone, any memory fades toward a blank,
@@ -32,7 +32,7 @@ import CogLib.Memory.Activation
 
 set_option autoImplicit false
 
-namespace cog.actr
+namespace cog.cockpit_real
 
 open Cog Cog.Act Filter Topology
 
@@ -664,4 +664,4 @@ theorem seeing_lowers_rivals
     exact div_lt_div_of_pos_left the_rival's_weight_is_positive the_total_before_is_positive
       the_total_grows
 
-end cog.actr
+end cog.cockpit_real

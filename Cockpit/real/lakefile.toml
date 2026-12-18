@@ -1,0 +1,21 @@
+name = "cockpit_real"
+defaultTargets = ["cockpit_real"]
+# Share the ACTR workspace's Mathlib download instead of fetching a second copy.
+packagesDir = "../../ACTR/.lake/packages"
+
+# The cockpit's memory theorems with ACT-R's full parameters, over the reals.
+[[lean_lib]]
+name = "cockpit_real"
+
+[[require]]
+name = "actr"
+path = "../../ACTR"
+
+[[require]]
+name = "cockpit"
+path = ".."
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.35.0"

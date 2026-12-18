@@ -17,12 +17,12 @@ without bound if p ≤ 1 and converges if p > 1. So there are four regimes:
 * `meaning_recall_becomes_certain` (δ ≤ 1): recall of a bug's meaning goes to 1.
 * `meaning_recall_levels_off` (δ > 1): it levels off below 1.
 
-The prototype `ACTR/analysis/cockpit_real_check.py` checks both closed forms and
+The prototype `Cockpit/analysis/cockpit_real_check.py` checks both closed forms and
 tabulates the regimes. At δ = t = 1 both sums are harmonic numbers; see
 `bridges.lean`.
 -/
 
-import ACTR.activation_real
+import cockpit_real.activation_real
 import ACTR.PowerLaw
 import Cockpit.Experience
 
@@ -30,7 +30,7 @@ set_option autoImplicit false
 
 namespace cog.cockpit_real
 
-open Cog Cog.Act Cog.Cockpit Cog.ACTR cog.actr Filter Topology
+open Cog Cog.Act Cog.Cockpit Cog.ACTR Filter Topology
 
 /-! ### The memory a run of flights leaves -/
 

@@ -17,9 +17,9 @@ FILES |= {"Activation": "CogLib/CogLib/Memory/Activation.lean",
           "Distribution": "CogLib/CogLib/Rep/Distribution.lean",
           "Features": "CogLib/CogLib/Rep/Features.lean",
           "Practice": "CogLib/CogLib/Process/Practice.lean",
-          "ActivationReal": "ACTR/ACTR/activation_real.lean",
-          "ExperienceReal": "ACTR/cockpit_real/experience.lean",
-          "Bridges": "ACTR/cockpit_real/bridges.lean"}
+          "ActivationReal": "Cockpit/real/cockpit_real/activation_real.lean",
+          "ExperienceReal": "Cockpit/real/cockpit_real/experience.lean",
+          "Bridges": "Cockpit/real/cockpit_real/bridges.lean"}
 DECL = re.compile(r"^(?:noncomputable )?(theorem|def|abbrev|structure)\s+([^\s({\[:]+)")
 STOP = re.compile(r"^(/--|/-!|theorem |def |noncomputable |abbrev |structure |omit |end |namespace |variable |open )")
 SP = {"_": r"\_", "&": r"\&", "%": r"\%", "#": r"\#", "{": r"\{", "}": r"\}", "^": r"\^{}", "$": r"\$"}

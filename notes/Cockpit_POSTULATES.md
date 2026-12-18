@@ -37,7 +37,7 @@ What does a pilot use as a cue when recalling today's speeds? Nothing here settl
 
 ## Idealizations
 
-- Decay is 1, as in CogLib's `Act` (exact rationals); ACT-R's usual value is 0.5. **Lifted in `ACTR/cockpit_real` (2026-12-18)**, with decay δ and noise temperature t free:
+- Decay is 1, as in CogLib's `Act` (exact rationals); ACT-R's usual value is 0.5. **Lifted in `Cockpit/real/` (2026-12-18)**, with decay δ and noise temperature t free:
   - delay (fading) and seeing/telling hold at every δ > 0, t > 0;
   - experience needs conditions: recall of today's number goes to 0 only if δ/t ≤ 1 (otherwise it levels off at `1/(θ + ζ(δ/t))`), and a meaning becomes certain only if δ ≤ 1. With δ = 0.5 the boundary is ACT-R noise s ≈ 0.354, inside the range modellers use.
   - Not yet lifted: the crew and device theorems (`crew_fades`, `device_beats_pilots`) for general δ; they follow from per-pilot fading by the same union bound.

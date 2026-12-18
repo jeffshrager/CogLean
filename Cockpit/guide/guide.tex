@@ -151,7 +151,7 @@ District & What happens there & Start reading at \\
 \code{CrossCheck} & Who copied what from whom, and what comparing can reveal. Pure probability, no psychology. & \leanref{CrossCheck}{fromCard} \\
 \code{Slips} & One computed case: setting four bugs from memory. & \leanref{Slips}{interleaving_safer} \\
 \code{Coupling} & Being told a value changes what you can check. & \leanref{Coupling}{telling_couples} \\
-\code{ACTR/...real} & The same memory with ACT-R's decay and noise free, over the reals (Mathlib); Section~\ref{sec:real}. & \leanref{ActivationReal}{chance_of_recalling} \\
+\code{real/} & The same memory with ACT-R's decay and noise free, over the reals (Mathlib); Section~\ref{sec:real}. & \leanref{ActivationReal}{chance_of_recalling} \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -168,7 +168,7 @@ District & What happens there & Start reading at \\
 
 \paragraph{The dark side of talking} (\code{Coupling}). To be told something is to be handed tickets for it. The lottery doesn't know whether it's true.
 
-\paragraph{With all of ACT-R's knobs free} (\code{ACTR/}, Section~\ref{sec:real}). Let tickets decay at any rate, and let the noise be anything. Devices still win, and seeing still helps. But if old tickets lose value fast enough compared with the noise, the pile of past flights stops growing in effect, and today's number never becomes unrecallable. Whether it does is a matter of one ratio, decay over temperature.
+\paragraph{With all of ACT-R's knobs free} (\code{Cockpit/real}, Section~\ref{sec:real}). Let tickets decay at any rate, and let the noise be anything. Devices still win, and seeing still helps. But if old tickets lose value fast enough compared with the noise, the pile of past flights stops growing in effect, and today's number never becomes unrecallable. Whether it does is a matter of one ratio, decay over temperature.
 
 \section{Practical notes}
 
@@ -180,8 +180,9 @@ cd Cockpit && lake build                   # CogLib, then this package; no Mathl
 python3 Cockpit/analysis/cockpit_check.py  # the prototype, in exact fractions
 python3 Cockpit/guide/worked_examples.py   # the worked examples in this guide
 cd Cockpit/guide && make                   # this document
-cd ACTR && lake exe cache get && lake build   # the real-valued version (Mathlib)
-python3 ACTR/analysis/cockpit_real_check.py # its prototype, and the regime table
+cd ACTR && lake exe cache get              # Mathlib, downloaded once
+cd Cockpit/real && lake build              # the real-valued version; shares that Mathlib
+python3 Cockpit/analysis/cockpit_real_check.py  # its prototype, and the regime table
 \end{Verbatim}
 
 \noindent To see exactly what a theorem depends on, make a scratch file in \code{Cockpit/} and run it with \code{lake env lean}:
@@ -757,7 +758,7 @@ Before, its weight is an empty sum. After, it has one use, of age $1$, so its we
 
 Everything so far has been computed in exact fractions. That was a choice with a price. A fraction can't hold $5^{-1/2}$, or $x^{1/0.35}$, and those are exactly the numbers that ACT-R's memory is made of once its two most important parameters are allowed to move. So CogLib nailed them down: decay at $1$, and the noise at the one value that makes a chunk's weight equal to its base level. The audit in Section~\ref{sec:audit} lists this as an idealization, and it is the one a working ACT-R modeller would object to first. Almost nobody uses decay $1$; ACT-R's standard value is $\frac12$.
 
-This section removes it. The Lean lives in a different place, \code{ACTR/}, the one corner of the repository that is allowed to use Mathlib, because Mathlib has the real numbers, real powers, limits, and, crucially, the theory of the series $\sum i^{-p}$. There are three files: \code{ACTR/activation\_real.lean} holds the memory and the theorems about it that have nothing to do with cockpits; \code{cockpit\_real/experience.lean} holds the career-long results; and \code{cockpit\_real/bridges.lean} ties all of it back to the rational memory you have been reading about.
+This section removes it. The Lean needs Mathlib, which has the real numbers, real powers, limits, and, crucially, the theory of the series $\sum i^{-p}$. So it lives next door, in \code{Cockpit/real/}, a Lake package of its own: the main Cockpit package stays core Lean, and the companion borrows the copy of Mathlib already downloaded for \code{ACTR/}. There are three files in \code{Cockpit/real/cockpit\_real/}: \code{activation\_real.lean} holds the memory and the theorems about it that have nothing to do with cockpits; \code{experience.lean} holds the career-long results; and \code{bridges.lean} ties all of it back to the rational memory you have been reading about.
 
 The answer, in brief: delay and seeing come through untouched, at every decay and every noise. Experience doesn't. The prediction that a pilot who flies by numbers gets worse without limit turns out to hold on one side of a line and fail on the other, and the line runs right through the parameter values that ACT-R modellers actually use.
 
@@ -861,7 +862,7 @@ Under the same conditions:
 
 \noindent (In the Lean, $\zeta(p)$ is written as the series it is, \texttt{∑' k : ℕ, ((k + 1 : ℕ) : ℝ) \^{} (-p)}, to avoid importing the complex zeta function for the sake of a name.)
 
-Here is what the prototype \code{ACTR/analysis/cockpit\_real\_check.py} computes, with $\theta=1$. Each entry is recall of today's number after $100$ flights, after a million, and in the limit.
+Here is what the prototype \code{Cockpit/analysis/cockpit\_real\_check.py} computes, with $\theta=1$. Each entry is recall of today's number after $100$ flights, after a million, and in the limit.
 
 \begin{center}\small
 \begin{tabular}{rccccc}

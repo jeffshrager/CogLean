@@ -608,7 +608,7 @@ How to read it:
 
 ## ACT-R over the reals (Mathlib): the power-law bridge and base-level decay
 
-34 theorems: 34 general, 0 instances; 12 headline; 0 about laws; 0 conditional on laws.
+14 theorems: 14 general, 0 instances; 9 headline; 0 about laws; 0 conditional on laws.
 
 **Headline theorems**
 
@@ -623,18 +623,18 @@ How to read it:
 | `Cog.ACTR.rpow_scaleRatio` | general | — | A power law is scale-invariant: `a · n^(-b)` has ratio `k^(-b)` at every scale `k`. |
 | `Cog.ACTR.scaleRatio_iff_cast` | general | — | The rational and real forms of scale invariance agree. |
 | `Cog.ACTR.spaced_cast` | general | — | At decay 1, the real curve is CogLib's: `spacedR F 1` is the cast of `Act.spaced F`. |
-| `cog.actr.recall_fades_at_every_decay` | general | — | Memory fades toward a blank, at every decay and every noise. Left without rehearsal, the chance that any cue brings back any item tends to 0. |
-| `cog.actr.seeing_lowers_rivals` | general | — | Seeing an item makes every other item less likely to be recalled, at every decay and every noise. The same use that raises the item it rehearses lowers each of its rivals: the rival's weight is... |
-| `cog.actr.seeing_raises_recall` | general | — | Seeing an item makes it more likely to be recalled, at every decay and every noise. Seeing (or hearing) `item` `times_seen` times, one step ago, raises the chance that the cue brings it back. |
 
-## The cockpit with ACT-R's full parameters (Mathlib): experience regimes and the bridge
+## The cockpit with ACT-R's full parameters (Mathlib, shared with ACTR): the real-valued memory, experience regimes and the bridge
 
-22 theorems: 22 general, 0 instances; 11 headline; 0 about laws; 0 conditional on laws.
+42 theorems: 42 general, 0 instances; 14 headline; 0 about laws; 0 conditional on laws.
 
 **Headline theorems**
 
 | Theorem | Scope | Given | Statement |
 |---|---|---|---|
+| `cog.cockpit_real.recall_fades_at_every_decay` | general | — | Memory fades toward a blank, at every decay and every noise. Left without rehearsal, the chance that any cue brings back any item tends to 0. |
+| `cog.cockpit_real.seeing_lowers_rivals` | general | — | Seeing an item makes every other item less likely to be recalled, at every decay and every noise. The same use that raises the item it rehearses lowers each of its rivals: the rival's weight is... |
+| `cog.cockpit_real.seeing_raises_recall` | general | — | Seeing an item makes it more likely to be recalled, at every decay and every noise. Seeing (or hearing) `item` `times_seen` times, one step ago, raises the chance that the cue brings it back. |
 | `cog.cockpit_real.chance_is_the_rational_chance` | general | — | The real memory contains the rational one. At decay = temperature = 1, the chance that the cue brings back `item` is exactly CogLib's probability, cast to the reals. |
 | `cog.cockpit_real.meaning_recall_agrees` | general | — | At δ = t = 1 the real closed form for a bug's meaning is Cockpit's. |
 | `cog.cockpit_real.number_recall_agrees` | general | — | At δ = t = 1 the real closed form for today's number is Cockpit's. `1 / (θ + Σ_{i ≤ n+1} i^(-1))` is the cast of `1 / (θ + H (n+1))`. |
@@ -662,6 +662,6 @@ How to read it:
 | View application and view selection | 14 | 5 | 9 | 0 | 0 | 8 |
 | Device learning: retrieved views and theory revision (microwave) | 18 | 2 | 16 | 1 | 0 | 15 |
 | Cockpit: distributed memory for speeds, and cross-checks | 69 | 63 | 6 | 0 | 0 | 29 |
-| ACT-R over the reals (Mathlib): the power-law bridge and base-level decay | 34 | 34 | 0 | 0 | 0 | 12 |
-| The cockpit with ACT-R's full parameters (Mathlib): experience regimes and the bridge | 22 | 22 | 0 | 0 | 0 | 11 |
+| ACT-R over the reals (Mathlib): the power-law bridge and base-level decay | 14 | 14 | 0 | 0 | 0 | 9 |
+| The cockpit with ACT-R's full parameters (Mathlib, shared with ACTR): the real-valued memory, experience regimes and the bridge | 42 | 42 | 0 | 0 | 0 | 14 |
 | **All** | 883 | 731 | 152 | 112 | 49 | 369 |

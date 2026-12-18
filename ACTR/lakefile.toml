@@ -1,21 +1,12 @@
 name = "actr"
-defaultTargets = ["ACTR", "cockpit_real"]
+defaultTargets = ["ACTR"]
 
 [[lean_lib]]
 name = "ACTR"
 
-# The cockpit's memory theorems with ACT-R's full parameters (an application,
-# kept in this workspace to share its Mathlib; see notes/LAYERING_POLICY.md).
-[[lean_lib]]
-name = "cockpit_real"
-
 [[require]]
 name = "coglib"
 path = "../CogLib"
-
-[[require]]
-name = "cockpit"
-path = "../Cockpit"
 
 [[require]]
 name = "mathlib"

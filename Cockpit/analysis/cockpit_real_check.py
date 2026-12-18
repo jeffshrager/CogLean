@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prototype of cockpit_real: the cockpit's memory with ACT-R's full parameters.
 
-The same semantics as the planned Lean (ACTR/ACTR/activation_real.lean), in
+The same semantics as the planned Lean (Cockpit/real/cockpit_real/activation_real.lean), in
 high-precision floating point (mpmath):
 
   base level of a chunk   B = sum over its uses u < now of (now - u)^(-decay)
@@ -16,7 +16,7 @@ which check 1 confirms against Cockpit/analysis/cockpit_check.py.
 It checks every closed formula that the Lean will state, on random cases, and
 prints the regime table that fixes the statements of the experience theorems.
 
-Run: python3 ACTR/analysis/cockpit_real_check.py
+Run: python3 Cockpit/analysis/cockpit_real_check.py
 """
 import contextlib
 import io
@@ -33,7 +33,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # --- the rational model, for check 1 ---
 rational = {}
 with contextlib.redirect_stdout(io.StringIO()):
-    exec(open(os.path.join(HERE, "..", "..", "Cockpit", "analysis", "cockpit_check.py")).read(), rational)
+    exec(open(os.path.join(HERE, "cockpit_check.py")).read(), rational)
 
 # --- the real model. state = (now, [(item, uses)]), as in the rational prototype ---
 study, study_all, wait, rehearse, mismatches = (rational[k] for k in
