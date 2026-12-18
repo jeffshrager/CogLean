@@ -608,7 +608,7 @@ How to read it:
 
 ## ACT-R over the reals (Mathlib): the power-law bridge and base-level decay
 
-14 theorems: 14 general, 0 instances; 9 headline; 0 about laws; 0 conditional on laws.
+34 theorems: 34 general, 0 instances; 12 headline; 0 about laws; 0 conditional on laws.
 
 **Headline theorems**
 
@@ -623,6 +623,29 @@ How to read it:
 | `Cog.ACTR.rpow_scaleRatio` | general | — | A power law is scale-invariant: `a · n^(-b)` has ratio `k^(-b)` at every scale `k`. |
 | `Cog.ACTR.scaleRatio_iff_cast` | general | — | The rational and real forms of scale invariance agree. |
 | `Cog.ACTR.spaced_cast` | general | — | At decay 1, the real curve is CogLib's: `spacedR F 1` is the cast of `Act.spaced F`. |
+| `cog.actr.recall_fades_at_every_decay` | general | — | Memory fades toward a blank, at every decay and every noise. Left without rehearsal, the chance that any cue brings back any item tends to 0. |
+| `cog.actr.seeing_lowers_rivals` | general | — | Seeing an item makes every other item less likely to be recalled, at every decay and every noise. The same use that raises the item it rehearses lowers each of its rivals: the rival's weight is... |
+| `cog.actr.seeing_raises_recall` | general | — | Seeing an item makes it more likely to be recalled, at every decay and every noise. Seeing (or hearing) `item` `times_seen` times, one step ago, raises the chance that the cue brings it back. |
+
+## The cockpit with ACT-R's full parameters (Mathlib): experience regimes and the bridge
+
+22 theorems: 22 general, 0 instances; 11 headline; 0 about laws; 0 conditional on laws.
+
+**Headline theorems**
+
+| Theorem | Scope | Given | Statement |
+|---|---|---|---|
+| `cog.cockpit_real.chance_is_the_rational_chance` | general | — | The real memory contains the rational one. At decay = temperature = 1, the chance that the cue brings back `item` is exactly CogLib's probability, cast to the reals. |
+| `cog.cockpit_real.meaning_recall_agrees` | general | — | At δ = t = 1 the real closed form for a bug's meaning is Cockpit's. |
+| `cog.cockpit_real.number_recall_agrees` | general | — | At δ = t = 1 the real closed form for today's number is Cockpit's. `1 / (θ + Σ_{i ≤ n+1} i^(-1))` is the cast of `1 / (θ + H (n+1))`. |
+| `cog.cockpit_real.rational_recall_fades` | general | — | Cockpit's fading, as a limit. With one chunk per item, the rational chance of recalling `item` after an unrehearsed delay tends to 0: the real theorem at δ = t = 1. |
+| `cog.cockpit_real.rational_seeing_raises` | general | — | Cockpit's `seeing_raises`, from the real theorem. At δ = t = 1, seeing an item raises CogLib's chance of recalling it. |
+| `cog.cockpit_real.meaning_recall_at_every_decay` | general | — | Recalling a bug's meaning on flight `n+1`: `B^(1/t) / (θ + B^(1/t))`, with `B = Σ_{i ≤ n+1} i^(-δ)`. Postulate: ACT-R's declarative memory. |
+| `cog.cockpit_real.meaning_recall_becomes_certain` | general | — | Experience makes a bug's meaning certain when δ ≤ 1. Recall of the meaning on flight `n+1` tends to 1, at every temperature. |
+| `cog.cockpit_real.meaning_recall_levels_off` | general | — | When δ > 1, even a bug's meaning is never certain. Recall of the meaning levels off at `L^(1/t) / (θ + L^(1/t))`, with `L = Σ'_{i ≥ 1} i^(-δ)`, which is below 1. |
+| `cog.cockpit_real.number_recall_at_every_decay` | general | — | Recalling today's number on flight `n+1`: `1 / (θ + Σ_{i ≤ n+1} i^(-δ/t))`. Postulate: ACT-R's declarative memory. |
+| `cog.cockpit_real.number_recall_levels_off` | general | — | When δ/t > 1, experience never erases today's number. Recall of today's number levels off at `1 / (θ + Σ'_{i ≥ 1} i^(-δ/t))`, which is positive. |
+| `cog.cockpit_real.number_recall_vanishes` | general | — | Experience erases today's number when δ/t ≤ 1. Recall of today's number on flight `n+1` tends to 0, whatever the blank's weight. |
 
 ## Totals
 
@@ -639,5 +662,6 @@ How to read it:
 | View application and view selection | 14 | 5 | 9 | 0 | 0 | 8 |
 | Device learning: retrieved views and theory revision (microwave) | 18 | 2 | 16 | 1 | 0 | 15 |
 | Cockpit: distributed memory for speeds, and cross-checks | 69 | 63 | 6 | 0 | 0 | 29 |
-| ACT-R over the reals (Mathlib): the power-law bridge and base-level decay | 14 | 14 | 0 | 0 | 0 | 9 |
-| **All** | 841 | 689 | 152 | 112 | 49 | 355 |
+| ACT-R over the reals (Mathlib): the power-law bridge and base-level decay | 34 | 34 | 0 | 0 | 0 | 12 |
+| The cockpit with ACT-R's full parameters (Mathlib): experience regimes and the bridge | 22 | 22 | 0 | 0 | 0 | 11 |
+| **All** | 883 | 731 | 152 | 112 | 49 | 369 |

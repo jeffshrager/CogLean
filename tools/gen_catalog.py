@@ -25,6 +25,7 @@ PACKAGES = [  # directory, import root, module prefixes, title
     ("DeviceLearning", "DeviceLearning", ["DeviceLearning"], "Device learning: retrieved views and theory revision (microwave)"),
     ("Cockpit", "Cockpit", ["Cockpit"], "Cockpit: distributed memory for speeds, and cross-checks"),
     ("ACTR", "ACTR", ["ACTR"], "ACT-R over the reals (Mathlib): the power-law bridge and base-level decay"),
+    ("ACTR", "cockpit_real", ["cockpit_real"], "The cockpit with ACT-R's full parameters (Mathlib): experience regimes and the bridge"),
 ]
 ENV = dict(os.environ, PATH=os.path.expanduser("~/.elan/bin") + ":" + os.environ["PATH"])
 META = open(os.path.join(ROOT, "tools", "catalog_meta.lean")).read()

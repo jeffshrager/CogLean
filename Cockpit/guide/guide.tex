@@ -43,6 +43,15 @@
 \DeclareUnicodeCharacter{2082}{\ensuremath{_2}}
 \DeclareUnicodeCharacter{2026}{\ldots}
 \DeclareUnicodeCharacter{00B0}{\ensuremath{^\circ}}
+\DeclareUnicodeCharacter{211D}{\ensuremath{\mathbb{R}}}
+\DeclareUnicodeCharacter{2115}{\ensuremath{\mathbb{N}}}
+\DeclareUnicodeCharacter{211A}{\ensuremath{\mathbb{Q}}}
+\DeclareUnicodeCharacter{1D4DD}{\ensuremath{\mathcal{N}}}
+\DeclareUnicodeCharacter{2211}{\ensuremath{\sum}}
+\DeclareUnicodeCharacter{03B4}{\ensuremath{\delta}}
+\DeclareUnicodeCharacter{03C4}{\ensuremath{\tau}}
+\DeclareUnicodeCharacter{03B6}{\ensuremath{\zeta}}
+\DeclareUnicodeCharacter{2080}{\ensuremath{_0}}
 
 \fvset{fontsize=\fontsize{8.3}{10.2}\selectfont,frame=leftline,framesep=2mm,framerule=0.6pt,
   rulecolor=\color{gray!60},breaklines=true,breakanywhere=false}
@@ -142,6 +151,7 @@ District & What happens there & Start reading at \\
 \code{CrossCheck} & Who copied what from whom, and what comparing can reveal. Pure probability, no psychology. & \leanref{CrossCheck}{fromCard} \\
 \code{Slips} & One computed case: setting four bugs from memory. & \leanref{Slips}{interleaving_safer} \\
 \code{Coupling} & Being told a value changes what you can check. & \leanref{Coupling}{telling_couples} \\
+\code{ACTR/...real} & The same memory with ACT-R's decay and noise free, over the reals (Mathlib); Section~\ref{sec:real}. & \leanref{ActivationReal}{chance_of_recalling} \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -158,6 +168,8 @@ District & What happens there & Start reading at \\
 
 \paragraph{The dark side of talking} (\code{Coupling}). To be told something is to be handed tickets for it. The lottery doesn't know whether it's true.
 
+\paragraph{With all of ACT-R's knobs free} (\code{ACTR/}, Section~\ref{sec:real}). Let tickets decay at any rate, and let the noise be anything. Devices still win, and seeing still helps. But if old tickets lose value fast enough compared with the noise, the pile of past flights stops growing in effect, and today's number never becomes unrecallable. Whether it does is a matter of one ratio, decay over temperature.
+
 \section{Practical notes}
 
 Each line starts from the root of the repository.
@@ -168,6 +180,8 @@ cd Cockpit && lake build                   # CogLib, then this package; no Mathl
 python3 Cockpit/analysis/cockpit_check.py  # the prototype, in exact fractions
 python3 Cockpit/guide/worked_examples.py   # the worked examples in this guide
 cd Cockpit/guide && make                   # this document
+cd ACTR && lake exe cache get && lake build   # the real-valued version (Mathlib)
+python3 ACTR/analysis/cockpit_real_check.py # its prototype, and the regime table
 \end{Verbatim}
 
 \noindent To see exactly what a theorem depends on, make a scratch file in \code{Cockpit/} and run it with \code{lake env lean}:
@@ -738,6 +752,148 @@ Let $\mu,\theta>0$, and let no chunk hold \emph{told}, the chunks' items being d
 Before, its weight is an empty sum. After, it has one use, of age $1$, so its weight is $\mu^m>0$, and the total is positive.
 \end{proof}
 
+\section{Real arithmetic: the whole of ACT-R's memory}
+\label{sec:real}
+
+Everything so far has been computed in exact fractions. That was a choice with a price. A fraction can't hold $5^{-1/2}$, or $x^{1/0.35}$, and those are exactly the numbers that ACT-R's memory is made of once its two most important parameters are allowed to move. So CogLib nailed them down: decay at $1$, and the noise at the one value that makes a chunk's weight equal to its base level. The audit in Section~\ref{sec:audit} lists this as an idealization, and it is the one a working ACT-R modeller would object to first. Almost nobody uses decay $1$; ACT-R's standard value is $\frac12$.
+
+This section removes it. The Lean lives in a different place, \code{ACTR/}, the one corner of the repository that is allowed to use Mathlib, because Mathlib has the real numbers, real powers, limits, and, crucially, the theory of the series $\sum i^{-p}$. There are three files: \code{ACTR/activation\_real.lean} holds the memory and the theorems about it that have nothing to do with cockpits; \code{cockpit\_real/experience.lean} holds the career-long results; and \code{cockpit\_real/bridges.lean} ties all of it back to the rational memory you have been reading about.
+
+The answer, in brief: delay and seeing come through untouched, at every decay and every noise. Experience doesn't. The prediction that a pilot who flies by numbers gets worse without limit turns out to hold on one side of a line and fail on the other, and the line runs right through the parameter values that ACT-R modellers actually use.
+
+\begin{inlean}
+This code is written in a different style from the rest of the package: lowercase English names (\lean{chance_of_recalling}, not \lean{prob}), \lean{h_} in front of every hypothesis, every compound expression parenthesized, and every argument spelled out. It is more verbose, and meant to be: you should be able to read a statement aloud and know what is assumed. The style is new, and only new code is written in it, so for now the two styles sit side by side.
+\end{inlean}
+
+\subsection{The memory, with nothing fixed}
+
+In ACT-R, a chunk used at times $u_1,u_2,\dots$ has, at time $t$, activation
+\[
+A \;=\; \ln\sum_k (t-u_k)^{-\delta} \;-\; P\,m,
+\]
+where $\delta$ is the decay, $m$ counts the features on which the chunk fails to match the cue, and $P$ is the mismatch penalty. Retrieval adds noise to each activation and takes the largest. With ACT-R's logistic noise of scale $s$, the chance that a given chunk wins is a softmax of $A/\tau_s$, where the \emph{temperature} is $\tau_s=\sqrt2\,s$. Drawing a blank is one more competitor, with the retrieval threshold $\tau$ in place of an activation. Raise $e$ to the power of everything and the logarithm disappears. Writing $\tau_s$ as $t$ from here on, a chunk's weight is
+\[
+e^{A/t} \;=\; \Bigl(\,\sum_k (t_{\text{now}}-u_k)^{-\delta}\Bigr)^{1/t}\cdot\mu^{m},\qquad \mu=e^{-P/t},
+\]
+and the blank's weight is $\theta=e^{\tau/t}$. The chance of recalling $y$ is, as always, its share of the total. We take $\theta$ and $\mu$ themselves as the parameters, so that no exponential appears in the definitions:
+
+\snipfull{ActivationReal}{act_r_parameters}
+\snipfull{ActivationReal}{base_level}
+\snipfull{ActivationReal}{chunk_weight}
+\snipfull{ActivationReal}{chance_of_recalling}
+
+\noindent Put $\delta=t=1$ and these are CogLib's definitions from Section~\ref{sec:memory}, word for word: a use of age $a$ counts $a^{-1}=1/a$, and $B^{1/1}=B$. One small mercy: Mathlib's convention $0^{-\delta}=0$ gives a use made at this very instant weight $0$, just as CogLib's $1/0=0$ did. The states, the chunks, studying and rehearsing are not redefined at all. They are CogLib's, reused, since they contain no numbers.
+
+\subsection{The bridge}
+
+Before proving anything new, we should make sure the new memory really is an extension of the old one, and not merely something that looks like it.
+
+\begin{theorem}[\leanref{Bridges}{chance_is_the_rational_chance}]\label{thm:bridge}
+Let $P$ be CogLib parameters, and read them as ACT-R parameters with $\delta=t=1$ (\leanref{Bridges}{at_decay_one}). In any memory where no two chunks hold the same item, and for any item in memory, the real chance of recalling it is exactly CogLib's rational probability, cast to the reals.
+\end{theorem}
+\begin{proof}
+A use's weight $a^{-1}$ is the cast of $1/a$ (\leanref{Bridges}{base_level_at_decay_one}), so each chunk's real weight is the cast of its rational weight (\leanref{Bridges}{chunk_weight_at_decay_one}). Casting from $\Q$ to $\mathbb R$ commutes with sums, products and quotients. What is left is bookkeeping about outcomes, which Section~\ref{sec:experience} already did for memories with distinct items (\leanref{Experience}{total_of_nodup}).
+\end{proof}
+
+\snipfull{Bridges}{chance_is_the_rational_chance}
+
+The condition about distinct items deserves a word. CogLib's retrieval lists one \emph{outcome} per chunk, and an item held in two chunks would appear twice, and be counted twice in the total. The real memory sums each chunk once. The two bookkeepings agree whenever each item has one chunk, which is true of every memory reached by studying, and it is all the cockpit theorems need.
+
+What the bridge buys is more than reassurance. Wherever Cockpit already has a rational theorem, the real theorem at $\delta=t=1$ must say the same thing, and Lean can check that it does. \leanref{Bridges}{number_recall_agrees} computes the same chance once with the real closed form (below) and once with Cockpit's \lean{number_recall}, and proves the two answers equal. \leanref{Bridges}{meaning_recall_agrees} does the same for meanings, and \leanref{Bridges}{rational_recall_fades} and \leanref{Bridges}{rational_seeing_raises} derive Cockpit's fading and seeing from the real theorems. Two independent proofs that arrive at one number are better evidence than either alone.
+
+\subsection{Delay, at every decay}
+
+\begin{theorem}[\leanref{ActivationReal}{recall_fades_at_every_decay}]\label{thm:realfade}
+Let $\delta>0$, $t>0$, $\theta>0$ and $\mu\ge0$, and let no use lie in the future. Then, without rehearsal, the chance that any cue recalls any item tends to $0$ as the delay grows.
+\end{theorem}
+
+\snip{ActivationReal}{recall_fades_at_every_decay}
+
+\begin{proof}
+One use, seen from further and further away, counts $(t+d-u)^{-\delta}\to0$, because $\delta>0$ (\leanref{ActivationReal}{one_use_fades}). A chunk's base level is a finite sum of such terms, so it goes to $0$ too (\leanref{ActivationReal}{base_level_fades}). Raising to the power $1/t>0$ is continuous at $0$, and $\mu^m$ is a constant, so the chunk's weight goes to $0$ (\leanref{ActivationReal}{chunk_weight_fades}). Finally, as in Theorem~\ref{thm:rate}, the item's chance is at most its weight divided by $\theta$, because the blank is always part of the total. Squeeze.
+\end{proof}
+
+Compare this with Theorem~\ref{thm:rate}. There we had an explicit rate, $C_y/(\theta d)$. Here we have only a limit, which is enough for everything downstream: the crew and device theorems need only that each memory \emph{fades}, and they don't care how fast. The rate does carry over, as $(C_y\,d^{-\delta})^{1/t}/\theta$, and the Python prototype checks it on random memories, but it hasn't been proved in Lean (Exercise~\ref{ex:realrate}). The crew and device theorems themselves have not yet been restated over the reals either. The argument is the union bound of Section~\ref{sec:delay}, unchanged.
+
+\subsection{Seeing, at every decay}
+
+Here the reals cost nothing at all, for a reason that is almost a pun. Seeing $y$ adds uses one step in the past, and a use of age $1$ counts $1^{-\delta}=1$ \emph{whatever $\delta$ is} (\leanref{ActivationReal}{uses_one_step_ago_add_one_each}). So the base level still goes from $B$ to $B+kj$, exactly as in Section~\ref{sec:seeing}. Raising to the power $1/t$ preserves the order, so the weight goes up, and the rest is the same competition for a total of one.
+
+\begin{theorem}[\leanref{ActivationReal}{seeing_raises_recall}, \leanref{ActivationReal}{seeing_lowers_rivals}]
+Let $t>0$, $\theta>0$, $\mu\ge0$, let the clock read at least $1$, and let $y$ be in memory with $\mu^{m(x,y)}>0$. Seeing $y$ one or more times strictly raises its chance of recall under the cue $x$, and strictly lowers the chance of every other item that had a positive chance. No condition on $\delta$.
+\end{theorem}
+
+\begin{inlean}
+The two halves share a step, that seeing $y$ raises $y$'s total weight, so it is a lemma of its own (\leanref{ActivationReal}{seeing_raises_the_item's_weight}) that both proofs call. Splitting proofs where a subroutine call would go is one of the rules of the new style. The step that remains in \lean{seeing_raises_recall}, that $w/(\theta+w+r)$ grows with $w$, is done by \lean{nlinarith}, with a comment saying that this is what it is doing.
+\end{inlean}
+
+\subsection{Experience, with a boundary}
+
+Now the career. The memory after $n$ flights is CogLib's \lean{flights}, as in Section~\ref{sec:experience}.
+
+\begin{theorem}[\leanref{ExperienceReal}{number_recall_at_every_decay}, \leanref{ExperienceReal}{meaning_recall_at_every_decay}]\label{thm:realclosed}
+Under the conditions of Theorems~\ref{thm:number} and \ref{thm:meaning}, on the $n$-th flight today's number is recalled with probability
+\[
+\frac{1}{\theta+\sum_{i=1}^{n} i^{-\delta/t}},
+\qquad\text{and a bug's meaning with probability}\qquad
+\frac{B_n^{1/t}}{\theta+B_n^{1/t}},\quad B_n=\sum_{i=1}^{n} i^{-\delta}.
+\]
+\end{theorem}
+\begin{proof}
+For numbers: flight $i$ leaves one chunk, used once at time $i$ (\leanref{ExperienceReal}{one_chunk_per_flight}). At time $n$ its weight is $\bigl((n-i)^{-\delta}\bigr)^{1/t}=(n-i)^{-\delta/t}$ (\leanref{ExperienceReal}{weight_of_one_use}), today's is $1$, and summing over the ages $1,\dots,n$ is the sum in the denominator (\leanref{ExperienceReal}{summing_by_age}). For meanings: one chunk, used at $0,\dots,n-1$, so its base level is $B_n$ and its weight $B_n^{1/t}$.
+\end{proof}
+
+Look at the two exponents. In the denominator for numbers, $\delta$ and $t$ appear only together, as $\delta/t$. That is because every rival of today's number is a \emph{separate} chunk, and each one is raised to the power $1/t$ separately. For meanings, all the uses are pooled in one chunk \emph{before} the power is taken, so the meaning depends on $\delta$ alone.
+
+Whether a sum $\sum_{i\le n} i^{-p}$ goes to infinity is the most famous question about series: it does if $p\le1$, and converges to $\zeta(p)$ if $p>1$ (in Mathlib, \lean{Real.summable_nat_rpow}). Theorem~\ref{thm:realclosed} turns that into four regimes.
+
+\begin{theorem}[\leanref{ExperienceReal}{number_recall_vanishes}, \leanref{ExperienceReal}{number_recall_levels_off}, \leanref{ExperienceReal}{meaning_recall_becomes_certain}, \leanref{ExperienceReal}{meaning_recall_levels_off}]\label{thm:regimes}
+Under the same conditions:
+\begin{enumerate}[nosep]
+\item if $\delta/t\le1$, recall of today's number tends to $0$;
+\item if $\delta/t>1$ and $\theta\ge0$, it tends to $1/(\theta+\zeta(\delta/t))$, which is positive;
+\item if $\delta\le1$ and $t>0$, recall of a bug's meaning tends to $1$;
+\item if $\delta>1$, $t>0$ and $\theta>0$, it tends to a limit below $1$.
+\end{enumerate}
+\end{theorem}
+
+\snip{ExperienceReal}{number_recall_levels_off}
+
+\noindent (In the Lean, $\zeta(p)$ is written as the series it is, \texttt{∑' k : ℕ, ((k + 1 : ℕ) : ℝ) \^{} (-p)}, to avoid importing the complex zeta function for the sake of a name.)
+
+Here is what the prototype \code{ACTR/analysis/cockpit\_real\_check.py} computes, with $\theta=1$. Each entry is recall of today's number after $100$ flights, after a million, and in the limit.
+
+\begin{center}\small
+\begin{tabular}{rccccc}
+\toprule
+& \multicolumn{5}{c}{ACT-R noise $s$ (temperature $t=\sqrt2\,s$)}\\
+\cmidrule(l){2-6}
+decay $\delta$ & $0.15$ & $0.25$ & $0.5$ & $0.71$ & $1.0$\\
+\midrule
+$0.5$ & .42/.42/.42 & .27/.25/.25 & .09/.01/0 & .05/0/0 & .03/0/0\\
+$1.0$ & .49/.49/.49 & .45/.45/.45 & .27/.25/.25 & .16/.06/\textbf{0} & .09/.01/0\\
+$1.5$ & .50/.50/.50 & .48/.48/.48 & .39/.39/.39 & .29/.28/.27 & .18/.09/.06\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent The bold zero is the rest of this guide: $\delta=1$, $s=1/\sqrt2$, temperature exactly $1$.
+
+Three things are worth seeing in this table.
+
+\emph{The boundary is in the noise as much as in the decay.} With ACT-R's default $\delta=\frac12$, today's number is lost without limit only if $s\ge 0.5/\sqrt2\approx0.354$. Models commonly set $s$ somewhere between about $0.2$ and $0.5$, which is on both sides of the line. The intuition is simple once you see it. With little noise, retrieval is close to ``take the strongest chunk'', and the strongest is today's, at age $1$. Older flights are individually weak, and when $\delta/t>1$ they fade so fast that their \emph{total} stays bounded, no matter how many there are. The pilot is never perfect, because last week's number is always a close second, but more experience doesn't make things worse.
+
+\emph{This corrects an earlier guess.} A first draft of the audit in Section~\ref{sec:audit} guessed that with $\delta=\frac12$ the effect of experience would be much \emph{faster}. That is true only when the noise is large. It looked at $\delta$ alone, and the quantity that matters is $\delta/t$.
+
+\emph{Near the line, nobody could tell the difference.} At $\delta=1$, $s=0.5$ recall is $.27$ after $100$ flights and $.25$ after a million. The theorem distinguishes ``levels off'' from ``falls forever, very slowly''. An experiment never could.
+
+The bug's side is much safer. Its condition, $\delta\le1$, holds for every decay anyone uses, so a meaning still becomes certain with experience, at every noise. So the paper's main point survives: the bug swaps a task that experience harms, or at best doesn't help, for one that experience helps. What doesn't survive unconditionally is the word \emph{harms}.
+
+\begin{inlean}
+Limits in Mathlib are written with filters. \texttt{Tendsto f atTop (𝓝 L)} says that $f(n)\to L$ as $n\to\infty$, and \lean{Tendsto f atTop atTop} says that $f(n)\to\infty$. The rational package had to write ``for every $r>0$ there is an $N$'' by hand, and pick its own $N$ (Theorem~\ref{thm:diverge}). Here the pieces combine: \leanref{ExperienceReal}{the_sum_grows_without_bound} is one line from Mathlib's divergence of the series, and \leanref{ExperienceReal}{number_recall_vanishes} is that, plus a constant, then inverted:
+\snipfull{ExperienceReal}{number_recall_vanishes}
+\end{inlean}
+
 \section{An audit: what is assumed, and what it is for}
 \label{sec:audit}
 
@@ -751,7 +907,7 @@ A proof assistant guarantees that the conclusions follow from the hypotheses. It
 \item[The numbers differ on every flight, and the cue doesn't distinguish flights.] Both are essential for Theorem~\ref{thm:number}, and the second is an open empirical question. Theorem~\ref{thm:sep} shows what happens without it.
 \item[Pilots slip independently, given the card.] This is essential for Theorem~\ref{thm:sq}. It, too, is in a definition, in the way \lean{fromCard} is built. If a smudge on the card makes both pilots read a 2 as a 7, the bound is simply false.
 \item[Checks are performed, and performed correctly.] This is hidden as well. In the model a check is a computation, and it can't be skipped. In real cockpits it can.
-\item[Decay is exactly $1$.] This is built into the memory. The argument for Theorem~\ref{thm:rate} looks as if it would go through for any $\delta>0$, with $d$ replaced by $d^{\delta}$. For Theorem~\ref{thm:number}, $H_n$ would be replaced by $\sum_{i\le n} i^{-\delta}$, which is unbounded only if $\delta\le1$. With ACT-R's usual $\delta=\frac12$ it grows like $2\sqrt n$, so the effect of experience would be much \emph{faster} than it is here. None of this has been proved in Lean. It would need real powers, and so Mathlib.
+\item[Decay is exactly $1$, and so is the temperature.] This is built into the rational memory, and Section~\ref{sec:real} lifts it. Delay and seeing hold at every decay and noise. Experience does not: today's number is lost without limit only if $\delta/t\le1$, and otherwise recall levels off above zero. An earlier draft of this audit guessed that with ACT-R's $\delta=\frac12$ the effect of experience would be faster. That holds only for large noise, because the quantity that matters is $\delta/t$.
 \end{description}
 
 \paragraph{Four kinds of theorem.} It also helps to keep in mind that the statements called \lean{theorem} in the source aren't all the same sort of thing. Some are \emph{stipulations} in disguise (\lean{device_endures}, \lean{speech_fades}). Some are \emph{general results} about every memory, crew or card (\lean{device_beats_pilots}, \lean{experience_diverges}, \lean{crosscheck_floor}). Some are \emph{computed instances}, whose names mostly end in \lean{_values}, together with \lean{card122_calls} and \lean{interleaving_safer}, which show that hypotheses can be met, or what a bound is worth. And the rest, about half of them, are \emph{plumbing}. Lean doesn't distinguish them. A reader has to.
@@ -786,6 +942,14 @@ Suppose that with probability $\beta$ the weight check is skipped. State and pro
 
 \begin{exercise}[In Lean]
 Define a medium that endures for $T$ steps and then loses its value, such as a message on a screen that times out. Which of the two laws does it satisfy? Where does it stand against a crew?
+\end{exercise}
+
+\begin{exercise}\label{ex:realrate}
+Show that after an unrehearsed delay $d\ge1$, the real chance of recalling $y$ is at most $(C_y\,d^{-\delta})^{1/t}/\theta$, where $C_y$ is the number of uses of $y$. (Each use's age is at least $d$; $x\mapsto x^{1/t}$ is increasing.) Then state it in Lean, in the style of Section~\ref{sec:real}.
+\end{exercise}
+
+\begin{exercise}
+With $\delta=\frac12$, $s=\frac14$ and $\theta=1$, Theorem~\ref{thm:regimes} says recall of today's number levels off at $1/(1+\zeta(\sqrt2))$. Estimate $\zeta(\sqrt2)$ by comparing the series with an integral, and check the table's $.25$. How many flights does it take to get within $.01$ of the limit?
 \end{exercise}
 
 \begin{exercise}[Open]
